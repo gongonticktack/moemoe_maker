@@ -453,11 +453,15 @@ body,
 }
 
 .gradio-container {
-  max-width: 880px !important;
+  max-width: 960px !important;
   margin: 0 auto !important;
-  padding: 22px 16px 36px !important;
+  padding: 36px 28px 56px !important;
 }
-.gradio-container main { gap: 14px; width: 100%; }
+.gradio-container main { gap: 22px; width: 100%; }
+.gradio-container .column, .gradio-container .gr-column { gap: 18px !important; }
+.gradio-container .row { gap: 18px !important; }
+.gradio-container .row > * { min-width: 0 !important; flex: 1 1 200px; }
+.gradio-container .form { gap: 18px !important; padding: 8px !important; }
 
 /* Header hero */
 .gradio-container .app-header {
@@ -467,10 +471,10 @@ body,
   box-shadow: 0 18px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.28) !important;
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  padding: 18px 22px !important;
+  padding: 30px 34px !important;
 }
 .gradio-container h1 {
-  margin: 0 0 6px; color: #fff !important; font-size: 2rem; font-weight: 800;
+  margin: 0 0 12px; line-height: 1.25; color: #fff !important; font-size: 2rem; font-weight: 800;
   letter-spacing: -0.02em; text-shadow: 0 2px 18px rgba(250,88,182,.55);
 }
 .gradio-container p, .gradio-container label, .gradio-container .info,
@@ -498,7 +502,16 @@ body,
   background: rgba(255,255,255,.05) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important;
   overflow: visible !important;
+  padding: 16px 18px 18px !important;
 }
+.gradio-container .block > label, .gradio-container .block label {
+  display: block; margin: 0 0 10px !important; line-height: 1.5;
+}
+.gradio-container .info { margin: 0 0 12px !important; line-height: 1.6; }
+.gradio-container .accordion > button, .gradio-container .label-wrap {
+  padding: 16px 20px !important; line-height: 1.5; font-size: 1.02rem;
+}
+.gradio-container .accordion .wrap { padding: 6px 14px 18px !important; }
 .gradio-container .accordion { overflow: visible !important; }
 
 /* Inputs */
@@ -508,7 +521,15 @@ body,
   border: 1px solid rgba(255,255,255,.16) !important;
   border-radius: 12px !important;
   background: var(--irodori-input) !important;
+  min-height: 46px !important;
+  padding: 11px 14px !important;
+  line-height: 1.5 !important;
+  font-size: 1rem !important;
+  box-sizing: border-box !important;
 }
+.gradio-container textarea { min-height: 120px !important; padding: 14px 16px !important; }
+.gradio-container .dropdown input { min-height: 24px !important; padding: 0 !important; }
+.gradio-container [data-testid="dropdown"] { min-height: 46px !important; }
 .gradio-container input:focus, .gradio-container textarea:focus {
   border-color: var(--irodori-accent) !important;
   box-shadow: 0 0 0 3px rgba(250,88,182,.28) !important;
@@ -542,13 +563,14 @@ body,
   border: 1px solid var(--irodori-border) !important;
   background: rgba(255,255,255,.09) !important; border-radius: 14px !important;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  min-height: 48px !important; padding: 12px 20px !important; line-height: 1.5;
 }
 .gradio-container button:hover { background: rgba(255,255,255,.16) !important; }
 .gradio-container button.primary {
   color: #fff !important; border: 0 !important; border-radius: 16px !important;
   background: linear-gradient(120deg, var(--irodori-accent), var(--irodori-violet)) !important;
   box-shadow: 0 12px 30px rgba(250,88,182,.38), inset 0 1px 0 rgba(255,255,255,.4) !important;
-  font-weight: 800; font-size: 1.05rem; padding: 14px !important;
+  font-weight: 800; font-size: 1.05rem; padding: 16px 22px !important; min-height: 56px !important;
 }
 .gradio-container button.primary:hover { filter: brightness(1.12); }
 .gradio-container input[type="range"] { accent-color: var(--irodori-accent); }
@@ -563,6 +585,13 @@ body,
   border-radius: 14px; background: rgba(10,8,32,.5); width: 100%;
 }
 .gradio-container .row { align-items: flex-start; flex-wrap: wrap; }
+.gradio-container .checkbox-group label, .gradio-container .radio-group label {
+  display: inline-flex !important; align-items: center; gap: 8px;
+  margin: 4px 14px 4px 0 !important; line-height: 1.6;
+}
+.gradio-container input[type="checkbox"], .gradio-container input[type="radio"] {
+  min-height: 0 !important; padding: 0 !important; width: 18px; height: 18px;
+}
 footer, .gradio-container footer { opacity: 0.6; }
 
 .tag-helper { gap: 4px !important; flex-wrap: wrap; }
@@ -588,7 +617,7 @@ RESPONSIVE_LAYOUT_HEAD = """
 @media (max-width: 900px) {
   .gradio-container {
     max-width: 100% !important;
-    padding: 12px 10px 28px !important;
+    padding: 20px 14px 40px !important;
   }
   .gradio-container h1 {
     font-size: 1.65rem;
@@ -876,80 +905,46 @@ def _build_model_section(
         if mode not in precisions:
             raise ValueError(f"Precision {mode!r} is unavailable on {device}")
     with gr.Accordion("モデル設定", open=False):
+        # Checkpoint and LoRA are fixed for this app: kept as hidden values so the
+        # actions still receive them, but never shown or typed by hand.
+        c["checkpoint_source"] = gr.Textbox(value=checkpoint, visible=False)
+        c["lora_adapter"] = gr.Textbox(value="", visible=False)
         with gr.Row():
-            c["checkpoint_source"] = gr.Textbox(
-                label="チェックポイント",
-                info="ローカルの.safetensors/.pt、またはHugging Faceリポジトリ。",
-                value=checkpoint,
-                scale=3,
+            c["model_device"] = gr.Dropdown(
+                label="モデルデバイス", choices=devices, value=device, allow_custom_value=False
             )
-            c["lora_adapter"] = gr.Textbox(
-                label="LoRAアダプター（任意）",
-                info="生成時に適用します。空欄ならベースモデルを使用します。",
-                value="",
-                scale=2,
-            )
-        with gr.Row():
-            c["model_device"] = gr.Dropdown(label="モデルデバイス", choices=devices, value=device)
             c["model_precision"] = gr.Dropdown(
-                label="モデル精度", choices=precisions, value=model_precision
+                label="モデル精度", choices=precisions, value=model_precision, allow_custom_value=False
             )
-            c["codec_device"] = gr.Dropdown(label="コーデックデバイス", choices=devices, value=device)
+        with gr.Row():
+            c["codec_device"] = gr.Dropdown(
+                label="コーデックデバイス", choices=devices, value=device, allow_custom_value=False
+            )
             c["codec_precision"] = gr.Dropdown(
-                label="コーデック精度", choices=precisions, value=codec_precision
+                label="コーデック精度", choices=precisions, value=codec_precision, allow_custom_value=False
             )
-        with gr.Accordion("精度・コーデック・トークナイザー設定", open=False):
-            with gr.Row():
-                c["model_fp16_accum"] = gr.Checkbox(
-                    label="モデルのFP16蓄積",
-                    info="Speeds up FP16 model on GeForce GPUs.",
-                    value=model_fp16_accum,
-                )
-                c["decoder_fp16_accum"] = gr.Checkbox(
-                    label="デコーダーのFP16蓄積",
-                    info="Speeds up FP16 decoder on GeForce GPUs. Can add slight high-frequency noise.",
-                    value=decoder_fp16_accum,
-                )
-            c["codec_repo"] = gr.Textbox(
-                label="コーデック",
-                info="Hugging Faceリポジトリまたはローカルの重みファイル。",
-                value=codec_repo,
-            )
-            with gr.Row():
-                c["model_deterministic"] = gr.Checkbox(
-                    label="モデル推論を決定的にする",
-                    info="Avoid atomic split-K reductions that can vary between runs with the same seed.",
-                    value=model_deterministic,
-                )
-                c["codec_deterministic_encode"] = gr.Checkbox(
-                    label="コーデック符号化を決定的にする",
-                    value=KEY_DEFAULTS["codec_deterministic_encode"],
-                )
-                c["codec_deterministic_decode"] = gr.Checkbox(
-                    label="コーデック復号を決定的にする",
-                    value=KEY_DEFAULTS["codec_deterministic_decode"],
-                )
-            with gr.Row():
-                c["low_vram"] = gr.Checkbox(
-                    label="低VRAM",
-                    info="Keep idle CUDA model and codec weights in system RAM.",
-                    value=KEY_DEFAULTS["low_vram"],
-                )
-                c["pin_memory"] = gr.Checkbox(
-                    label="低VRAMモードで重みを固定",
-                    info="Uncheck to save host RAM at the cost of slower CUDA transfers.",
-                    value=KEY_DEFAULTS["pin_memory"],
-                )
-                c["split_rare_tokens"] = gr.Checkbox(
-                    label="珍しいトークンを分割",
-                    info="Encode the text without rare long tokens, which the model can "
-                    "misread. Only for checkpoints with the tokenizer the rule was tuned on.",
-                    value=KEY_DEFAULTS["split_rare_tokens"],
-                )
+        # Codec and precision internals are fixed too: hidden values only.
+        c["model_fp16_accum"] = gr.Checkbox(value=model_fp16_accum, visible=False)
+        c["decoder_fp16_accum"] = gr.Checkbox(value=decoder_fp16_accum, visible=False)
+        c["codec_repo"] = gr.Textbox(value=codec_repo, visible=False)
+        c["model_deterministic"] = gr.Checkbox(value=model_deterministic, visible=False)
+        c["codec_deterministic_encode"] = gr.Checkbox(
+            value=KEY_DEFAULTS["codec_deterministic_encode"], visible=False
+        )
+        c["codec_deterministic_decode"] = gr.Checkbox(
+            value=KEY_DEFAULTS["codec_deterministic_decode"], visible=False
+        )
+        c["low_vram"] = gr.Checkbox(value=KEY_DEFAULTS["low_vram"], visible=False)
+        c["pin_memory"] = gr.Checkbox(value=KEY_DEFAULTS["pin_memory"], visible=False)
+        c["split_rare_tokens"] = gr.Checkbox(
+            value=KEY_DEFAULTS["split_rare_tokens"], visible=False
+        )
         with gr.Row():
             w["load_button"] = gr.Button("モデルを読み込む")
             w["unload_button"] = gr.Button("モデルを解放")
-        w["status"] = gr.Textbox(label="モデルの状態", value="モデルは読み込まれていません。", interactive=False)
+        w["status"] = gr.Textbox(
+            label="モデルの状態", value="モデルは読み込まれていません。", lines=3, interactive=False
+        )
 
     for device_control, precision_control in (
         (c["model_device"], c["model_precision"]),
@@ -1122,7 +1117,7 @@ def _build_rf_section(c: dict[str, Any], w: dict[str, Any]) -> None:
             c["cfg_guidance_mode"] = gr.Dropdown(
                 label="ガイダンスモード",
                 info="独立：条件ごとに無条件計算を分けます。交互：ステップごとに条件を切り替えます。",
-                choices=[("独立", "independent"), ("交互", "alternating")],
+                choices=[("独立", "independent"), ("交互", "alternating")], allow_custom_value=False,
                 value=d["cfg_guidance_mode"],
             )
             c["cfg_scale_text"] = scale("cfg_scale_text", "テキストのガイダンス")
@@ -1143,7 +1138,7 @@ def _build_rf_section(c: dict[str, Any], w: dict[str, Any]) -> None:
             c["t_schedule_mode"] = gr.Dropdown(
                 label="タイムスケジュール",
                 info="RFは通常40ステップです。24ステップでは非均等配置を選べます。",
-                choices=[("線形", "linear"), ("非均等", "nonuniform"), ("スウェイ", "sway")],
+                choices=[("線形", "linear"), ("非均等", "nonuniform"), ("スウェイ", "sway")], allow_custom_value=False,
                 value=d["t_schedule_mode"],
             )
             c["sway_coeff"] = gr.Slider(
@@ -1157,7 +1152,7 @@ def _build_rf_section(c: dict[str, Any], w: dict[str, Any]) -> None:
             c["speaker_uncond_mode"] = gr.Dropdown(
                 label="無条件話者モード",
                 info="マスク：埋め込みをゼロ。ノイズ：同じ大きさのガウスノイズ。",
-                choices=[("マスク", "mask"), ("ノイズ", "noise")],
+                choices=[("マスク", "mask"), ("ノイズ", "noise")], allow_custom_value=False,
                 value=d["speaker_uncond_mode"],
             )
         with gr.Row():
@@ -1231,7 +1226,7 @@ def _build_advanced_section(c: dict[str, Any], w: dict[str, Any]) -> None:
                 c["decode_mode"] = gr.Dropdown(
                     label="復号モード",
                     info="順次：候補を1件ずつ生成、バッチ：全候補をまとめて生成。",
-                    choices=[("順次", "sequential"), ("バッチ", "batch")],
+                    choices=[("順次", "sequential"), ("バッチ", "batch")], allow_custom_value=False,
                     value=d["decode_mode"],
                 )
                 c["trim_tail"] = gr.Checkbox(
