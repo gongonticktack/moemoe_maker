@@ -421,47 +421,85 @@ def _readable_errors(fn: Callable) -> Callable:
 
 TAG_HELPER_CSS = """
 /* Glassmorphism theme. Palette seeds (Color Hunt): #1A1A40 #270082 #7A0BC0 #FA58B6,
-   expanded into a dark tonal ramp; pink is the accent, violet the sub color. */
-:root {
+   expanded into a dark tonal ramp; pink is the accent, violet the sub color.
+   Gradio's own variables are set first so every component (slider, radio, file,
+   dropdown) inherits the theme instead of its light/orange defaults. */
+:root, .gradio-container {
   color-scheme: dark;
-  --irodori-bg: #0b1020;
-  --irodori-card: rgba(255, 255, 255, 0.07);
-  --irodori-card-strong: rgba(255, 255, 255, 0.11);
-  --irodori-input: rgba(10, 8, 32, 0.45);
   --irodori-text: #f6f0ff;
   --irodori-muted: #c9bde0;
   --irodori-border: rgba(255, 255, 255, 0.18);
   --irodori-accent: #fa58b6;
-  --irodori-accent-strong: #ff8acb;
   --irodori-violet: #7a0bc0;
-  --background-fill-primary: rgba(26, 26, 64, 0.72);
+  --body-background-fill: transparent;
   --body-text-color: #f6f0ff;
+  --body-text-color-subdued: #c9bde0;
+  --background-fill-primary: rgba(26, 26, 64, 0.55);
+  --background-fill-secondary: rgba(255, 255, 255, 0.06);
   --border-color-primary: rgba(255, 255, 255, 0.18);
+  --border-color-accent: rgba(250, 88, 182, 0.55);
+  --color-accent: #fa58b6;
   --color-accent-soft: rgba(250, 88, 182, 0.22);
+  --block-background-fill: rgba(255, 255, 255, 0.05);
+  --block-border-color: rgba(255, 255, 255, 0.12);
+  --block-label-background-fill: transparent;
+  --block-label-text-color: #e9defc;
+  --block-title-text-color: #e9defc;
+  --block-info-text-color: #c9bde0;
+  --input-background-fill: rgba(10, 8, 32, 0.45);
+  --input-background-fill-focus: rgba(10, 8, 32, 0.6);
+  --input-border-color: rgba(255, 255, 255, 0.16);
+  --input-border-color-focus: #fa58b6;
+  --input-placeholder-color: #9d8fc0;
+  --button-secondary-background-fill: rgba(255, 255, 255, 0.09);
+  --button-secondary-background-fill-hover: rgba(255, 255, 255, 0.16);
+  --button-secondary-text-color: #f6f0ff;
+  --button-secondary-border-color: rgba(255, 255, 255, 0.18);
+  --button-primary-background-fill: #fa58b6;
+  --button-primary-text-color: #ffffff;
+  --slider-color: #fa58b6;
+  --checkbox-background-color: rgba(10, 8, 32, 0.5);
+  --checkbox-background-color-selected: #fa58b6;
+  --checkbox-border-color: rgba(255, 255, 255, 0.35);
+  --checkbox-border-color-selected: #fa58b6;
+  --checkbox-label-background-fill: rgba(255, 255, 255, 0.06);
+  --checkbox-label-background-fill-hover: rgba(255, 255, 255, 0.12);
+  --checkbox-label-background-fill-selected: rgba(250, 88, 182, 0.28);
+  --checkbox-label-text-color: #f6f0ff;
+  --checkbox-label-text-color-selected: #ffffff;
+  --checkbox-label-border-color: rgba(255, 255, 255, 0.16);
+  --checkbox-label-border-color-selected: rgba(250, 88, 182, 0.7);
+  --code-background-fill: rgba(10, 8, 32, 0.55);
+  --link-text-color: #ff8acb;
+  --table-border-color: rgba(255, 255, 255, 0.14);
+  --shadow-drop: 0 14px 36px rgba(0, 0, 0, 0.32);
+  --block-radius: 16px;
+  --container-radius: 18px;
+  --input-radius: 12px;
+  --button-large-radius: 14px;
 }
 
-body,
-.gradio-container {
-  color: var(--irodori-text) !important;
+body {
   background:
-    radial-gradient(circle at 8% 6%, rgba(250, 88, 182, 0.34), transparent 30rem),
-    radial-gradient(circle at 92% 12%, rgba(122, 11, 192, 0.38), transparent 28rem),
+    radial-gradient(circle at 8% 6%, rgba(250, 88, 182, 0.30), transparent 30rem),
+    radial-gradient(circle at 92% 12%, rgba(122, 11, 192, 0.36), transparent 28rem),
     radial-gradient(circle at 78% 94%, rgba(39, 0, 130, 0.5), transparent 30rem),
     linear-gradient(135deg, #0b1020 0%, #1a1a40 52%, #270082 100%) !important;
   background-attachment: fixed !important;
   min-height: 100vh;
 }
-
 .gradio-container {
+  color: var(--irodori-text) !important;
+  background: transparent !important;
   max-width: 960px !important;
   margin: 0 auto !important;
   padding: 36px 28px 56px !important;
 }
-.gradio-container main { gap: 22px; width: 100%; }
-.gradio-container .column, .gradio-container .gr-column { gap: 18px !important; }
-.gradio-container .row { gap: 18px !important; }
-.gradio-container .row > * { min-width: 0 !important; flex: 1 1 200px; }
-.gradio-container .form { gap: 18px !important; padding: 8px !important; }
+.gradio-container main { gap: 20px; width: 100%; }
+.gradio-container .column { gap: 16px !important; min-width: 0; }
+.gradio-container .row { gap: 16px !important; align-items: stretch; flex-wrap: wrap; }
+.gradio-container .row > * { min-width: 0 !important; }
+.gradio-container .form { gap: 16px !important; padding: 4px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 
 /* Header hero */
 .gradio-container .app-header {
@@ -471,98 +509,187 @@ body,
   box-shadow: 0 18px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.28) !important;
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  padding: 30px 34px !important;
+  padding: 28px 32px !important;
 }
 .gradio-container h1 {
-  margin: 0 0 12px; line-height: 1.25; color: #fff !important; font-size: 2rem; font-weight: 800;
+  margin: 0 0 10px; line-height: 1.25; color: #fff !important; font-size: 2rem; font-weight: 800;
   letter-spacing: -0.02em; text-shadow: 0 2px 18px rgba(250,88,182,.55);
 }
-.gradio-container p, .gradio-container label, .gradio-container .info,
-.gradio-container .wrap { color: var(--irodori-text) !important; }
-.gradio-container .info, .gradio-container .block-label,
-.gradio-container .block label { color: var(--irodori-muted) !important; }
+.gradio-container p, .gradio-container label, .gradio-container .wrap { color: var(--irodori-text) !important; }
+.gradio-container [data-testid="block-info"], .gradio-container .block-label {
+  color: #e9defc !important; font-weight: 600;
+}
+.gradio-container .info-text { color: var(--irodori-muted) !important; line-height: 1.55; }
+.gradio-container code {
+  background: rgba(10,8,32,.55) !important; color: #ffd3ea !important;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 6px; padding: 1px 6px;
+}
 
 /* Glass surfaces. No backdrop-filter on .block: it becomes the containing block for
    absolutely positioned dropdown lists and breaks their placement and clicks. */
-.gradio-container .accordion,
-.gradio-container .form,
-.gradio-container .gr-group {
+.gradio-container .accordion, .gradio-container .gr-accordion, .gradio-container .gr-group {
   min-width: 0;
   border: 1px solid var(--irodori-border) !important;
   border-radius: 18px !important;
-  background: var(--irodori-card) !important;
-  box-shadow: 0 14px 36px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.20) !important;
+  background: rgba(18,14,48,.42) !important;
+  box-shadow: 0 14px 36px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.18) !important;
   backdrop-filter: blur(18px) saturate(155%);
   -webkit-backdrop-filter: blur(18px) saturate(155%);
+  overflow: visible !important;
 }
-.gradio-container .block {
+.gradio-container div.block, .gradio-container fieldset.block {
   min-width: 0;
   border: 1px solid rgba(255,255,255,.12) !important;
   border-radius: 16px !important;
   background: rgba(255,255,255,.05) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
   overflow: visible !important;
-  padding: 16px 18px 18px !important;
+  padding: 14px 16px 16px !important;
 }
-.gradio-container .block > label, .gradio-container .block label {
-  display: block; margin: 0 0 10px !important; line-height: 1.5;
-}
-.gradio-container .info { margin: 0 0 12px !important; line-height: 1.6; }
+.gradio-container .gr-group .block, .gradio-container .accordion .block { background: rgba(255,255,255,.035) !important; }
+.gradio-container .gr-group .gr-group { background: rgba(255,255,255,.025) !important; box-shadow: none !important; }
 .gradio-container .accordion > button, .gradio-container .label-wrap {
-  padding: 16px 20px !important; line-height: 1.5; font-size: 1.02rem;
+  padding: 15px 20px !important; line-height: 1.5; font-size: 1.02rem; min-height: 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-.gradio-container .accordion .wrap { padding: 6px 14px 18px !important; }
-.gradio-container .accordion { overflow: visible !important; }
+.gradio-container .accordion .wrap { padding: 4px 14px 16px !important; }
 
-/* Inputs */
-.gradio-container input, .gradio-container textarea,
-.gradio-container select, .gradio-container .dropdown {
+/* Text-like inputs only: range/checkbox/radio/file keep their own geometry. */
+.gradio-container textarea, .gradio-container select,
+.gradio-container input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   color: var(--irodori-text) !important;
   border: 1px solid rgba(255,255,255,.16) !important;
   border-radius: 12px !important;
-  background: var(--irodori-input) !important;
+  background: rgba(10,8,32,.45) !important;
   min-height: 46px !important;
   padding: 11px 14px !important;
   line-height: 1.5 !important;
   font-size: 1rem !important;
   box-sizing: border-box !important;
+  width: 100%;
 }
-.gradio-container textarea { min-height: 120px !important; padding: 14px 16px !important; }
-.gradio-container .dropdown input { min-height: 24px !important; padding: 0 !important; }
-.gradio-container [data-testid="dropdown"] { min-height: 46px !important; }
+.gradio-container textarea { min-height: 110px !important; padding: 13px 15px !important; }
 .gradio-container input:focus, .gradio-container textarea:focus {
   border-color: var(--irodori-accent) !important;
   box-shadow: 0 0 0 3px rgba(250,88,182,.28) !important;
   outline: none !important;
 }
-.gradio-container [role="listbox"], .gradio-container [role="combobox"],
-.gradio-container select, .gradio-container select option {
-  color: var(--irodori-text) !important; background: #241447 !important;
+.gradio-container ::placeholder { color: #9d8fc0 !important; }
+
+/* Dropdown: the white shell is Gradio's wrap; make the whole control one glass field. */
+.gradio-container .block .container > .wrap { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+.gradio-container .wrap-inner { padding: 0 !important; }
+.gradio-container .wrap-inner, .gradio-container .secondary-wrap {
+  background: rgba(10,8,32,.45) !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 12px !important;
+  min-height: 46px; align-items: center;
 }
-/* Dropdown option list must float above glass cards and receive clicks. */
-.gradio-container .options, .gradio-container ul.options,
-.gradio-container [role="listbox"] {
-  position: absolute !important; z-index: 9999 !important;
-  pointer-events: auto !important;
+.gradio-container .secondary-wrap { border: 0 !important; background: transparent !important; margin: 0 !important; width: 100%; padding: 0 !important; }
+.gradio-container .wrap-inner input[role="combobox"] {
+  border: 0 !important; background: transparent !important; box-shadow: none !important;
+  min-height: 44px !important; padding: 10px 6px 10px 14px !important; cursor: pointer;
+}
+.gradio-container .icon-wrap { color: var(--irodori-muted) !important; flex: 0 0 auto; }
+.gradio-container .icon-wrap svg { width: 18px !important; height: 18px !important; }
+.gradio-container .options, .gradio-container ul.options, .gradio-container [role="listbox"] {
+  position: absolute !important; z-index: 9999 !important; pointer-events: auto !important;
   border: 1px solid var(--irodori-border) !important; border-radius: 14px !important;
-  background: rgba(30, 18, 64, 0.92) !important;
+  background: rgba(30, 18, 64, 0.94) !important;
   box-shadow: 0 22px 48px rgba(0,0,0,.5) !important;
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  max-height: 320px; overflow-y: auto;
+  max-height: 320px; overflow-y: auto; padding: 6px !important;
 }
 .gradio-container .options li, .gradio-container [role="option"] {
-  color: var(--irodori-text) !important; padding: 8px 12px !important; cursor: pointer;
+  color: var(--irodori-text) !important; padding: 8px 12px !important; cursor: pointer; border-radius: 9px;
 }
 .gradio-container .options li:hover, .gradio-container [role="option"]:hover,
 .gradio-container .options li.selected { background: rgba(250,88,182,.28) !important; }
 
-/* Buttons, sliders, checks, tabs, audio */
+/* Slider: label + number on one line, track below, theme pink. */
+.gradio-container .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.gradio-container .head label { flex: 1 1 auto; min-width: 0; margin: 0 !important; }
+.gradio-container .tab-like-container {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+  background: rgba(10,8,32,.45) !important; border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 10px !important; padding: 2px 4px 2px 10px;
+}
+.gradio-container input[data-testid="number-input"] {
+  width: 64px !important; min-height: 32px !important; padding: 4px 2px !important;
+  border: 0 !important; background: transparent !important; box-shadow: none !important;
+  text-align: right; font-size: .95rem !important;
+}
+.gradio-container .reset-button {
+  min-height: 0 !important; padding: 2px 7px !important; border: 0 !important;
+  background: transparent !important; color: var(--irodori-muted) !important; box-shadow: none !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.gradio-container .slider_input_container { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.gradio-container .min_value, .gradio-container .max_value { color: var(--irodori-muted); font-size: .85rem; flex: 0 0 auto; }
+.gradio-container input[type="range"] {
+  flex: 1 1 auto; width: 100%; height: 6px; margin: 10px 0; padding: 0 !important;
+  appearance: none; -webkit-appearance: none; border: 0 !important; border-radius: 999px;
+  background: linear-gradient(to right, var(--irodori-accent) var(--range_progress, 50%), rgba(255,255,255,.22) var(--range_progress, 50%)) !important;
+  accent-color: var(--irodori-accent); cursor: pointer;
+}
+.gradio-container input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--irodori-accent);
+  box-shadow: 0 2px 10px rgba(250,88,182,.55); cursor: pointer;
+}
+.gradio-container input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--irodori-accent); cursor: pointer;
+}
+
+/* Radio / checkbox: glass pills, selected in pink. */
+.gradio-container fieldset.block .wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gradio-container fieldset.block .wrap label, .gradio-container label.checkbox-container {
+  display: inline-flex !important; align-items: center; gap: 8px;
+  margin: 0 !important; padding: 8px 14px !important; line-height: 1.45;
+  background: rgba(255,255,255,.06) !important;
+  border: 1px solid rgba(255,255,255,.16) !important; border-radius: 999px !important;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.gradio-container fieldset.block .wrap label:hover, .gradio-container label.checkbox-container:hover {
+  background: rgba(255,255,255,.12) !important;
+}
+.gradio-container fieldset.block .wrap label.selected {
+  background: rgba(250,88,182,.28) !important; border-color: rgba(250,88,182,.7) !important; color: #fff !important;
+}
+.gradio-container input[type="checkbox"], .gradio-container input[type="radio"] {
+  width: 17px !important; height: 17px !important; min-height: 0 !important; padding: 0 !important;
+  margin: 0 !important; flex: 0 0 auto; accent-color: var(--irodori-accent); cursor: pointer;
+}
+
+/* File upload: compact drop zone, small icon (the label icon is 100% sized by default). */
+.gradio-container [data-testid="block-label"] {
+  display: inline-flex !important; align-items: center; gap: 7px;
+  background: rgba(30,18,64,.85) !important; color: #e9defc !important;
+  border: 1px solid rgba(255,255,255,.16) !important; border-radius: 999px !important;
+  padding: 4px 12px !important; margin: 0 0 10px !important; font-size: .88rem; line-height: 1.4;
+}
+.gradio-container [data-testid="block-label"] svg { width: 14px !important; height: 14px !important; }
+.gradio-container .upload-container {
+  width: 100%; min-height: 118px !important; max-height: 150px;
+  display: flex !important; align-items: center; justify-content: center;
+  background: rgba(10,8,32,.35) !important;
+  border: 1.5px dashed rgba(250,88,182,.45) !important; border-radius: 14px !important;
+  padding: 18px !important; color: var(--irodori-muted) !important; box-shadow: none !important;
+}
+.gradio-container .upload-container:hover { background: rgba(250,88,182,.10) !important; }
+.gradio-container [data-testid="upload-text"] {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--irodori-muted) !important; font-size: .95rem; text-align: center;
+}
+.gradio-container [data-testid="upload-icon"] svg { width: 30px !important; height: 30px !important; color: var(--irodori-accent); }
+.gradio-container .file-preview, .gradio-container .file { color: var(--irodori-text) !important; }
+
+/* Buttons, tabs, audio */
 .gradio-container button {
   color: var(--irodori-text) !important;
   border: 1px solid var(--irodori-border) !important;
   background: rgba(255,255,255,.09) !important; border-radius: 14px !important;
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   min-height: 48px !important; padding: 12px 20px !important; line-height: 1.5;
 }
 .gradio-container button:hover { background: rgba(255,255,255,.16) !important; }
@@ -573,35 +700,18 @@ body,
   font-weight: 800; font-size: 1.05rem; padding: 16px 22px !important; min-height: 56px !important;
 }
 .gradio-container button.primary:hover { filter: brightness(1.12); }
-.gradio-container input[type="range"] { accent-color: var(--irodori-accent); }
-.gradio-container input[type="checkbox"], .gradio-container input[type="radio"] {
-  accent-color: var(--irodori-accent);
-}
 .gradio-container .tab-nav button { border-radius: 999px !important; }
-.gradio-container .tab-nav button.selected {
-  background: rgba(250,88,182,.30) !important; color: #fff !important;
-}
-.gradio-container audio {
-  border-radius: 14px; background: rgba(10,8,32,.5); width: 100%;
-}
-.gradio-container .row { align-items: flex-start; flex-wrap: wrap; }
-.gradio-container .checkbox-group label, .gradio-container .radio-group label {
-  display: inline-flex !important; align-items: center; gap: 8px;
-  margin: 4px 14px 4px 0 !important; line-height: 1.6;
-}
-.gradio-container input[type="checkbox"], .gradio-container input[type="radio"] {
-  min-height: 0 !important; padding: 0 !important; width: 18px; height: 18px;
-}
+.gradio-container .tab-nav button.selected { background: rgba(250,88,182,.30) !important; color: #fff !important; }
+.gradio-container audio { border-radius: 14px; background: rgba(10,8,32,.5); width: 100%; }
 footer, .gradio-container footer { opacity: 0.6; }
 
-.tag-helper { gap: 4px !important; flex-wrap: wrap; }
-.tag-helper button { flex: 0 0 auto !important; min-width: 0 !important; }
+.tag-helper { gap: 6px !important; flex-wrap: wrap; }
+.tag-helper button { flex: 0 0 auto !important; min-width: 0 !important; min-height: 40px !important; padding: 8px 14px !important; }
 .tag-suggestions {
   position: absolute; z-index: 10000; display: none; min-width: 220px; max-width: 480px;
-  background: rgba(30,18,64,.94); color: var(--body-text-color);
-  border: 1px solid var(--border-color-primary); border-radius: 14px;
+  background: rgba(30,18,64,.94); color: var(--irodori-text);
+  border: 1px solid var(--irodori-border); border-radius: 14px;
   box-shadow: 0 18px 40px rgba(0,0,0,.45); font-size: 14px; overflow: hidden;
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
 }
 .tag-suggestion {
   padding: 4px 10px; cursor: pointer; white-space: nowrap;
@@ -609,7 +719,7 @@ footer, .gradio-container footer { opacity: 0.6; }
 }
 .tag-tier { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid; }
 .tag-tier-1 { color: #4ade80; } .tag-tier-2 { color: #93c5fd; } .tag-tier-3 { color: #c9bde0; }
-.tag-suggestion.active, .tag-suggestion:hover { background: var(--color-accent-soft); }
+.tag-suggestion.active, .tag-suggestion:hover { background: rgba(250,88,182,.22); }
 """
 
 RESPONSIVE_LAYOUT_HEAD = """
@@ -620,7 +730,7 @@ RESPONSIVE_LAYOUT_HEAD = """
     padding: 20px 14px 40px !important;
   }
   .gradio-container h1 {
-    font-size: 1.65rem;
+    font-size: 1.45rem; white-space: nowrap;
   }
   .gradio-container .row {
     display: grid !important;
