@@ -8,6 +8,7 @@ model predicts the velocity ``noise - x0``.
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Callable
 from dataclasses import replace
 from typing import NamedTuple
@@ -439,6 +440,8 @@ def sample_euler_rf_cfg(
         and velocity_graphs.fused
         and tag_rows is None
         and (rescale_k is None or rescale_sigma is None)
+        and os.getenv("IRODORI_DISABLE_TRITON", "").strip().lower()
+        not in {"1", "true", "yes", "on"}
     )
     if fuse_step:
         from .kernels.triton.guidance import guided_step

@@ -48,13 +48,23 @@ def _sdpa(
     v: torch.Tensor,
     attn_mask: torch.Tensor | None,
 ) -> torch.Tensor:
-    y = F.scaled_dot_product_attention(
-        q.transpose(1, 2),
-        k.transpose(1, 2),
-        v.transpose(1, 2),
-        attn_mask=attn_mask,
-        is_causal=False,
-    )
+    if disabled():
+        with sdpa_kernel(_sdpa_priority(), set_priority=True):
+            y = F.scaled_dot_product_attention(
+                q.transpose(1, 2),
+                k.transpose(1, 2),
+                v.transpose(1, 2),
+                attn_mask=attn_mask,
+                is_causal=False,
+            )
+    else:
+        y = F.scaled_dot_product_attention(
+            q.transpose(1, 2),
+            k.transpose(1, 2),
+            v.transpose(1, 2),
+            attn_mask=attn_mask,
+            is_causal=False,
+        )
     return y.transpose(1, 2)
 
 

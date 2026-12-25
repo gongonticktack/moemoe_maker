@@ -12,6 +12,7 @@ from irodori_tts.config import TrainConfig
 from irodori_tts.generation import generate_latents
 from irodori_tts.guidance import DEFAULT_TAG_SCALE, CfgGuidance
 from irodori_tts.kernels import fa3, fa4
+from irodori_tts.kernels.flash import disabled, prefer_flash_attention
 from irodori_tts.layers import half_rotary
 from irodori_tts.model import JointAttention, TextToLatentRFDiT
 from irodori_tts.rf import _time_schedule, sample_euler_rf_cfg
@@ -41,6 +42,16 @@ class GuidanceTests(unittest.TestCase):
     def setUp(self):
         torch.set_num_threads(2)
         torch.manual_seed(17)
+
+    @patch.dict("os.environ", {"IRODORI_ATTENTION_BACKEND": "sdpa"})
+    def test_sdpa_mode_disables_external_flash_attention(self):
+        self.assertTrue(disabled())
+        for sm in ((8, 0), (9, 0), (10, 0), (12, 0)):
+            with (
+                self.subTest(sm=sm),
+                patch.object(torch.cuda, "get_device_capability", return_value=sm),
+            ):
+                self.assertFalse(prefer_flash_attention(torch.device("cuda:0")))
 
     @patch.dict("os.environ", IRODORI_ATTENTION_BACKEND="")
     @patch.object(fa3, "_varlen_func", object())

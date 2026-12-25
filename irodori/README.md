@@ -71,18 +71,22 @@ See [docs/architecture.md](docs/architecture.md) for the full description.
 
 ## Installation
 
-Python 3.12 or newer is required; the repository's `.python-version` selects Python 3.12.
-Dependencies are managed with [uv](https://docs.astral.sh/uv/).
+Python 3.12 or newer is required; `irodori\.python-version` selects Python 3.12.
+The project uses [uv](https://docs.astral.sh/uv/) metadata, and the repository-root
+`requirements.txt` provides a pip entry point for Windows CUDA 13.2.
 
-```bash
+```powershell
 git clone https://github.com/Aratako/Irodori-TTS.git
 cd Irodori-TTS
-uv sync --extra cu128  # NVIDIA CUDA 12.8 (Linux/Windows)
+py -3.12 -m venv irodori\.venv
+.\irodori\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
 ```
 
-Select the PyTorch backend with one of the extras:
+For other backends, use uv from the `irodori` project folder and choose one extra:
 
 ```bash
+cd Irodori-TTS/irodori
+
 # NVIDIA CUDA 12.8 on Linux/Windows
 uv sync --extra cu128
 
@@ -104,8 +108,8 @@ the PyTorch ROCm index on Linux, and `xpu` the PyTorch XPU index on Linux/Window
 uses the CPU PyTorch index on Linux/Windows and falls back to the standard PyPI wheels on
 macOS. Add `--extra dev` to install `ruff`.
 
-After syncing with a backend extra, run the commands below with `uv run --no-sync ...`, so
-that the environment is not re-synced without the selected backend.
+Run uv commands from `irodori` after syncing with a backend extra, using
+`uv run --no-sync ...` so the environment is not re-synced without the selected backend.
 
 For [CUDA graph inference](docs/inference.md#cuda-graphs) on Windows x64 with an
 Ampere or newer GPU and a compatible driver, use `cu132` (PyTorch 2.15).
@@ -113,6 +117,71 @@ The `cu128` extra uses PyTorch 2.10.
 
 The `rocm` extra includes `pytorch-triton-rocm` because `triton-rocm` alone does not provide
 `triton.language` for the `transformers` to `torch._dynamo` import path.
+
+### Windows: CUDA, Triton and application-control policy
+
+On NVIDIA GPUs, Irodori can use CUDA with or without Triton. The difference is illustrated
+below:
+
+```mermaid
+flowchart LR
+    A["Irodori-TTS<br/>text and tags"] --> B{"Execution mode"}
+    B -->|"CUDA + Triton"| C["PyTorch loads Triton kernels"]
+    C --> D["Triton compiles a .pyd extension"]
+    D --> E["Windows checks the .pyd"]
+    E -->|"Allowed"| F["Faster GPU inference"]
+    E -->|"WinError 4551"| G["Application Control blocks the .pyd"]
+    G --> H["Disable Triton and use PyTorch CUDA kernels"]
+    B -->|"CPU"| I["PyTorch CPU kernels"]
+    H --> J["CUDA inference still works"]
+    I --> J
+```
+
+`WinError 4551` means that a Windows application-control or security policy (including
+policies enforced by Smart App Control, Microsoft Defender Application Control or an
+organizational policy) blocked a locally compiled Triton `.pyd` file. It does **not** mean
+that the RTX GPU, CUDA or PyTorch is unavailable.
+
+To keep CUDA and skip the blocked Triton accelerator on Windows:
+
+```powershell
+Set-Location E:\Program\irodori\irodori
+$env:IRODORI_DISABLE_TRITON = "1"
+$env:IRODORI_ATTENTION_BACKEND = "sdpa"
+uv run --no-sync python gradio_app.py --server-name 127.0.0.1 --server-port 7860 `
+  --model-precision fp32 --codec-precision fp32
+```
+
+For this session, the server then uses this hierarchy:
+
+```mermaid
+flowchart TD
+    A["GPU detected"] --> B["CUDA available"]
+    B --> C["IRODORI_DISABLE_TRITON=1"]
+    C --> D["SDPA attention"]
+    D --> E["PyTorch CUDA kernels"]
+    E --> F["Audio synthesis on RTX GPU"]
+
+    G["Windows blocks Triton .pyd"] -. "not used" .-> C
+```
+
+`IRODORI_ATTENTION_BACKEND=sdpa` explicitly avoids external FlashAttention kernels.
+`IRODORI_DISABLE_TRITON=1` disables Triton's fused CUDA code and graph-guidance path,
+while leaving ordinary CUDA operations enabled. Defender exclusions or Visual C++
+Redistributable installation do not remove an application-control block.
+
+To use the CPU instead, select `cpu` for **Model device** and **Codec device** in the Gradio
+UI, then load the model again. CPU mode is slower but does not require CUDA or Triton.
+
+#### One-click startup
+
+Double-click `..\start.bat` from the repository folder to launch the local Gradio UI. If no
+environment exists, it creates `irodori\.venv` and installs dependencies from the root
+`requirements.txt`. The UI opens in your browser when ready; keep the console open to see
+logs and close it to stop the server.
+
+The root `start.bat` and `requirements.txt` are kept separate from the project files in
+`irodori\`.
 
 ## Quick start
 

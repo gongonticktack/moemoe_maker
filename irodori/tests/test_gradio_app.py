@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from dataclasses import fields
@@ -170,7 +171,15 @@ class GradioAppTests(unittest.TestCase):
         self.assertIn(json.dumps(list(gradio_app.SCOPED_TAGS)), head)
         self.assertIn(f"#{gradio_app.TEXT_ELEM_ID} textarea", head)
         options = gradio_app.launch_options(gradio_app.build_parser().parse_args([]))
-        self.assertEqual(options["head"], gradio_app.tag_autocomplete_head(tags))
+        self.assertEqual(
+            options["head"], gradio_app.tag_autocomplete_head(tags) + gradio_app.RESPONSIVE_LAYOUT_HEAD
+        )
+        self.assertIn("@media (max-width: 900px)", options["head"])
+        self.assertIn(".gradio-container .row > .form", options["head"])
+        self.assertIn("irodori-card", options["css"])
+        self.assertIn("irodori-accent", options["css"])
+        self.assertIn("color-scheme: dark", options["css"])
+        self.assertIn("linear-gradient(135deg, #0b1020", options["css"])
 
     # ------------------------------------------------------------------- runtime key
 
@@ -500,6 +509,13 @@ class GradioAppTests(unittest.TestCase):
             self.assertEqual(fn.concurrency_id, gradio_app.RUNTIME_CONCURRENCY_ID)
             self.assertEqual(fn.concurrency_limit, 1)
 
+    def test_launch_defaults_to_no_triton_and_no_flash(self):
+        with patch.dict("os.environ", {}, clear=True):
+            gradio_app.launch_options(gradio_app.build_parser().parse_args([]))
+            self.assertEqual(os.environ["IRODORI_ATTENTION_BACKEND"], "sdpa")
+            self.assertEqual(os.environ["IRODORI_SDPA_CUDNN"], "0")
+            self.assertEqual(os.environ["IRODORI_DISABLE_TRITON"], "1")
+
     def test_output_directory_is_served(self):
         with tempfile.TemporaryDirectory() as tmp:
             for given in (tmp, str(Path(tmp) / "sub" / ".." / "outputs")):
@@ -548,10 +564,10 @@ class GradioAppTests(unittest.TestCase):
             stub_runtime(meanflow=True, voice_dropout=1.0, duration_predictor=False),
             loaded_now=True,
         )
-        self.assertIn("MeanFlow, default steps 4, up to 60 s", status)
-        self.assertIn("manual only", status)
-        self.assertIn("voice caption: not available", status)
-        self.assertIn("SilentCipher watermark is unavailable", status)
+        self.assertIn("MeanFlow、標準ステップ 4、1回につき最大 60 秒", status)
+        self.assertIn("手動のみ", status)
+        self.assertIn("声の説明: 利用不可", status)
+        self.assertIn("SilentCipherウォーターマークが利用できない", status)
 
     def test_runtime_errors_become_page_errors(self):
         @gradio_app._readable_errors

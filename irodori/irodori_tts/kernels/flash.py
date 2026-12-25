@@ -13,6 +13,8 @@ def disabled() -> bool:
 
 def prefer_flash_attention(device: torch.device) -> bool:
     """Use pre-compiled Flash-Attention on Hopper and datacenter Blackwell."""
+    if disabled():
+        return False
     return (
         device.type == "cuda"
         and torch.version.cuda is not None

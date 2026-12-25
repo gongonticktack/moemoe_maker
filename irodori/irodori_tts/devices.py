@@ -4,6 +4,7 @@ and timing work that a device may still have queued."""
 from __future__ import annotations
 
 import gc
+import os
 import time
 from importlib.util import find_spec
 
@@ -87,6 +88,9 @@ def _precision_requirement(mode: str, device: torch.device) -> str | None:
 
 def supports_triton_kernels(device: torch.device) -> bool:
     """Check whether the fused CUDA kernels can run on this device."""
+    disabled = os.getenv("IRODORI_DISABLE_TRITON", "").strip().lower()
+    if disabled in {"1", "true", "yes", "on"}:
+        return False
     return (
         device.type == "cuda"
         and torch.version.cuda is not None

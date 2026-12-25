@@ -17,6 +17,7 @@ import csv
 import functools
 import json
 import math
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import MISSING, dataclass, fields
 from datetime import datetime
@@ -61,17 +62,17 @@ SPEAKER_VOICE_CAPTION = "voice_caption"
 SPEAKER_REFERENCE = "reference"
 SPEAKER_EMBEDDING = "embedding"
 SPEAKER_SOURCE_CHOICES = [
-    ("None", SPEAKER_NONE),
-    ("Voice caption", SPEAKER_VOICE_CAPTION),
-    ("Reference audio", SPEAKER_REFERENCE),
-    ("Speaker embedding file", SPEAKER_EMBEDDING),
+    ("なし", SPEAKER_NONE),
+    ("声の説明", SPEAKER_VOICE_CAPTION),
+    ("参照音声", SPEAKER_REFERENCE),
+    ("話者埋め込みファイル", SPEAKER_EMBEDDING),
 ]
 
 DURATION_AUTO = "auto"
 DURATION_MANUAL = "manual"
 DURATION_MODE_CHOICES = [
-    ("Automatic (Duration Predictor)", DURATION_AUTO),
-    ("Manual", DURATION_MANUAL),
+    ("自動（Duration Predictor）", DURATION_AUTO),
+    ("手動", DURATION_MANUAL),
 ]
 
 SCOPED_TAGS = ("whisper", "emphasis", "soft", "fast", "slow", "stress", "forceful")
@@ -341,27 +342,27 @@ def describe_runtime(runtime: InferenceRuntime, *, loaded_now: bool) -> str:
     traits = CheckpointTraits.of(runtime)
     key = runtime.key
     lines = [
-        "Loaded." if loaded_now else "Already loaded.",
+        "読み込みました。" if loaded_now else "既に読み込み済みです。",
         f"checkpoint: {key.checkpoint}",
-        f"model: {traits.kind}, default steps {traits.default_steps}, "
-        f"up to {traits.max_seconds:g} s per pass",
-        f"devices: model {key.model_device} ({key.model_precision}), "
-        f"codec {key.codec_device} ({key.codec_precision})",
-        "length: "
+        f"モデル: {traits.kind}、標準ステップ {traits.default_steps}、"
+        f"1回につき最大 {traits.max_seconds:g} 秒",
+        f"デバイス: モデル {key.model_device}（{key.model_precision}）、"
+        f"コーデック {key.codec_device}（{key.codec_precision}）",
+        "長さ: "
         + (
-            "Duration Predictor or manual"
+            "Duration Predictorまたは手動"
             if traits.has_duration_predictor
-            else "manual only (this checkpoint has no Duration Predictor)"
+            else "手動のみ（このチェックポイントはDuration Predictorなし）"
         ),
     ]
     if not traits.supports_voice_caption:
-        lines.append("voice caption: not available (distilled without voice captions)")
+        lines.append("声の説明: 利用不可（このチェックポイントでは対応していません）")
     if key.split_rare_tokens:
-        lines.append("rare-token splitting: on")
+        lines.append("珍しいトークンの分割: 有効")
     if not runtime.watermarker.ready:
         lines.append(
-            "warning: SilentCipher watermark is unavailable; generated audio will not be "
-            "watermarked."
+            "警告: SilentCipherウォーターマークが利用できないため、"
+            "生成音声にはウォーターマークが付きません。"
         )
     return "\n".join(lines)
 
@@ -419,6 +420,142 @@ def _readable_errors(fn: Callable) -> Callable:
 # ------------------------------------------------------------------------------ tag helper
 
 TAG_HELPER_CSS = """
+:root {
+  color-scheme: dark;
+  --irodori-bg: #0b1020;
+  --irodori-card: rgba(22, 28, 45, 0.82);
+  --irodori-input: rgba(12, 18, 32, 0.88);
+  --irodori-text: #e6eaf2;
+  --irodori-muted: #a8b2c5;
+  --irodori-border: rgba(148, 163, 184, 0.24);
+  --irodori-accent: #8b72ee;
+  --irodori-accent-strong: #c4b5fd;
+  --background-fill-primary: #171e31;
+  --body-text-color: #e6eaf2;
+  --border-color-primary: rgba(148, 163, 184, 0.3);
+  --color-accent-soft: rgba(139, 114, 238, 0.2);
+}
+
+body,
+.gradio-container {
+  color: var(--irodori-text) !important;
+  background:
+    radial-gradient(circle at 10% 12%, rgba(124, 58, 237, 0.22), transparent 30rem),
+    radial-gradient(circle at 88% 14%, rgba(219, 39, 119, 0.16), transparent 26rem),
+    radial-gradient(circle at 75% 92%, rgba(8, 145, 178, 0.2), transparent 28rem),
+    linear-gradient(135deg, #0b1020 0%, #151223 52%, #0b1722 100%) !important;
+  background-attachment: fixed !important;
+  min-height: 100vh;
+}
+
+.gradio-container {
+  max-width: 1080px !important;
+  margin: 0 auto !important;
+  padding: 22px 16px 36px !important;
+  overflow-x: hidden;
+}
+
+.gradio-container main {
+  gap: 14px;
+  width: 100%;
+}
+
+.gradio-container h1 {
+  margin: 0 0 6px;
+  color: var(--irodori-accent-strong) !important;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.gradio-container p,
+.gradio-container label,
+.gradio-container .info,
+.gradio-container .wrap {
+  color: var(--irodori-text) !important;
+}
+
+.gradio-container .info,
+.gradio-container .svelte-1gfkn6j,
+.gradio-container .block-label,
+.gradio-container .block label {
+  color: var(--irodori-muted) !important;
+}
+
+.gradio-container [role="listbox"],
+.gradio-container [role="combobox"],
+.gradio-container select,
+.gradio-container select option {
+  color: var(--irodori-text) !important;
+  background: #171e31 !important;
+  border-color: #424b63 !important;
+}
+
+.gradio-container [role="listbox"] * {
+  color: var(--irodori-text) !important;
+}
+
+.gradio-container .accordion,
+.gradio-container .form,
+.gradio-container .gr-group,
+.gradio-container .block {
+  min-width: 0;
+  border: 1px solid var(--irodori-border) !important;
+  border-radius: 14px !important;
+  background: var(--irodori-card) !important;
+  box-shadow: 0 10px 30px rgba(76, 62, 126, 0.12) !important;
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+
+.gradio-container input,
+.gradio-container textarea,
+.gradio-container select,
+.gradio-container .dropdown {
+  color: var(--irodori-text) !important;
+  border: 1px solid rgba(139, 92, 246, 0.22) !important;
+  border-radius: 10px !important;
+  background: var(--irodori-input) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 2px rgba(38, 52, 77, 0.04);
+}
+
+.gradio-container button {
+  color: var(--irodori-text) !important;
+  border: 1px solid var(--irodori-border) !important;
+  background: rgba(30, 38, 58, 0.92) !important;
+  border-radius: 10px !important;
+}
+
+.gradio-container button.primary,
+.gradio-container button.svelte-1ipelgc.primary {
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--irodori-accent) !important;
+  box-shadow: 0 6px 16px rgba(109, 76, 230, 0.24) !important;
+  font-weight: 700;
+}
+
+.gradio-container button.primary:hover {
+  background: var(--irodori-accent-strong) !important;
+}
+
+.gradio-container audio {
+  border-radius: 14px;
+  background: #171e31;
+}
+
+.gradio-container .row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+footer, .gradio-container footer {
+  opacity: 0.72;
+}
+
 .tag-helper { gap: 4px !important; flex-wrap: wrap; }
 .tag-helper button { flex: 0 0 auto !important; min-width: 0 !important; }
 .tag-suggestions {
@@ -439,6 +576,28 @@ TAG_HELPER_CSS = """
 .dark .tag-tier-2 { color: #60a5fa; }
 .dark .tag-tier-3 { color: #9ca3af; }
 .tag-suggestion.active, .tag-suggestion:hover { background: var(--color-accent-soft); }
+"""
+
+RESPONSIVE_LAYOUT_HEAD = """
+<style>
+@media (max-width: 900px) {
+  .gradio-container {
+    max-width: 100% !important;
+    padding: 12px 10px 28px !important;
+  }
+  .gradio-container h1 {
+    font-size: 1.65rem;
+  }
+  .gradio-container .row {
+    display: grid !important;
+    grid-template-columns: 1fr;
+  }
+  .gradio-container .row > .form {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
 """
 
 # Wraps the selection of the text box in a tag pair, or inserts an empty pair at the caret
@@ -653,7 +812,15 @@ def tag_autocomplete_head(tags: Mapping[int, list[str]]) -> str:
         "elem_id": TEXT_ELEM_ID,
     }
     # "</" would end the script element early if a tag ever contained it.
-    return "<script>" + script.replace("</script", "<\\/script") + "</script>"
+    return (
+        "<script>"
+        "document.documentElement.lang='ja';"
+        "document.documentElement.setAttribute('lang','ja');"
+        "</script>"
+        "<script>"
+        + script.replace("</script", "<\\/script")
+        + "</script>"
+    )
 
 
 def _build_tag_helper(text: gr.Textbox) -> None:
@@ -664,13 +831,12 @@ def _build_tag_helper(text: gr.Textbox) -> None:
             button = gr.Button(label, size="sm", min_width=0)
             button.click(None, inputs=[text], outputs=[text], js=insert_tag_js(open_tag, close_tag))
     gr.Markdown(
-        "The tag buttons wrap the selected text (or insert an empty pair at the cursor). "
-        "Typing `[` or `<` in the text box suggests tags (Up/Down, then Enter or Tab); the "
-        "label says how common a description was in the training data, and common ones "
-        "work most reliably. "
-        "`<whisper>`, `<emphasis>`, `<soft>`, `<fast>`, `<slow>`, `<stress>` and `<forceful>` "
-        "apply up to their closing tag; `[...]` holds a free-form English annotation such as "
-        "`[soft breathy giggle]`.",
+        "タグボタンは、選択したテキストをタグで囲むか、カーソル位置にタグの組を挿入します。"
+        "テキスト欄で `[` または `<` を入力すると候補を表示します（↑/↓、Enter/Tabで確定）。"
+        "付いたラベルは学習データでの使用頻度です。よく使われる表現ほど安定しやすく、"
+        "`<whisper>`、`<emphasis>`、`<soft>`、`<fast>`、`<slow>`、`<stress>`、"
+        "`<forceful>` は対応する閉じタグまで適用されます。"
+        "`[...]` は `[soft breathy giggle]` のような英語の自由タグです。",
         elem_classes=["tag-helper-note"],
     )
 
@@ -702,82 +868,81 @@ def _build_model_section(
     for mode in (model_precision, codec_precision):
         if mode not in precisions:
             raise ValueError(f"Precision {mode!r} is unavailable on {device}")
-    with gr.Accordion("Model", open=True):
+    with gr.Accordion("モデル", open=True):
         with gr.Row():
             c["checkpoint_source"] = gr.Textbox(
-                label="Checkpoint",
-                info="Local .safetensors / .pt path, or a Hugging Face repo id "
-                "(owner/repo or owner/repo/subfolder).",
+                label="チェックポイント",
+                info="ローカルの.safetensors/.pt、またはHugging Faceリポジトリ。",
                 value=checkpoint,
                 scale=3,
             )
             c["lora_adapter"] = gr.Textbox(
-                label="LoRA adapter directory (optional)",
-                info="Applied at generation time; blank runs the base model.",
+                label="LoRAアダプター（任意）",
+                info="生成時に適用します。空欄ならベースモデルを使用します。",
                 value="",
                 scale=2,
             )
         with gr.Row():
-            c["model_device"] = gr.Dropdown(label="Model device", choices=devices, value=device)
+            c["model_device"] = gr.Dropdown(label="モデルデバイス", choices=devices, value=device)
             c["model_precision"] = gr.Dropdown(
-                label="Model precision", choices=precisions, value=model_precision
+                label="モデル精度", choices=precisions, value=model_precision
             )
-            c["codec_device"] = gr.Dropdown(label="Codec device", choices=devices, value=device)
+            c["codec_device"] = gr.Dropdown(label="コーデックデバイス", choices=devices, value=device)
             c["codec_precision"] = gr.Dropdown(
-                label="Codec precision", choices=precisions, value=codec_precision
+                label="コーデック精度", choices=precisions, value=codec_precision
             )
-        with gr.Accordion("Precision, codec and tokenizer options", open=False):
+        with gr.Accordion("精度・コーデック・トークナイザー設定", open=False):
             with gr.Row():
                 c["model_fp16_accum"] = gr.Checkbox(
-                    label="FP16 accumulation for model",
+                    label="モデルのFP16蓄積",
                     info="Speeds up FP16 model on GeForce GPUs.",
                     value=model_fp16_accum,
                 )
                 c["decoder_fp16_accum"] = gr.Checkbox(
-                    label="FP16 accumulation for decoder",
+                    label="デコーダーのFP16蓄積",
                     info="Speeds up FP16 decoder on GeForce GPUs. Can add slight high-frequency noise.",
                     value=decoder_fp16_accum,
                 )
             c["codec_repo"] = gr.Textbox(
-                label="Codec",
-                info="Hugging Face repo id or local weights file.",
+                label="コーデック",
+                info="Hugging Faceリポジトリまたはローカルの重みファイル。",
                 value=codec_repo,
             )
             with gr.Row():
                 c["model_deterministic"] = gr.Checkbox(
-                    label="Deterministic model inference",
+                    label="モデル推論を決定的にする",
                     info="Avoid atomic split-K reductions that can vary between runs with the same seed.",
                     value=model_deterministic,
                 )
                 c["codec_deterministic_encode"] = gr.Checkbox(
-                    label="Deterministic codec encode",
+                    label="コーデック符号化を決定的にする",
                     value=KEY_DEFAULTS["codec_deterministic_encode"],
                 )
                 c["codec_deterministic_decode"] = gr.Checkbox(
-                    label="Deterministic codec decode",
+                    label="コーデック復号を決定的にする",
                     value=KEY_DEFAULTS["codec_deterministic_decode"],
                 )
             with gr.Row():
                 c["low_vram"] = gr.Checkbox(
-                    label="Low VRAM",
+                    label="低VRAM",
                     info="Keep idle CUDA model and codec weights in system RAM.",
                     value=KEY_DEFAULTS["low_vram"],
                 )
                 c["pin_memory"] = gr.Checkbox(
-                    label="Pin weights in low-VRAM mode",
+                    label="低VRAMモードで重みを固定",
                     info="Uncheck to save host RAM at the cost of slower CUDA transfers.",
                     value=KEY_DEFAULTS["pin_memory"],
                 )
                 c["split_rare_tokens"] = gr.Checkbox(
-                    label="Split rare tokens",
+                    label="珍しいトークンを分割",
                     info="Encode the text without rare long tokens, which the model can "
                     "misread. Only for checkpoints with the tokenizer the rule was tuned on.",
                     value=KEY_DEFAULTS["split_rare_tokens"],
                 )
         with gr.Row():
-            w["load_button"] = gr.Button("Load model")
-            w["unload_button"] = gr.Button("Unload model")
-        w["status"] = gr.Textbox(label="Model status", value="No model loaded.", interactive=False)
+            w["load_button"] = gr.Button("モデルを読み込む")
+            w["unload_button"] = gr.Button("モデルを解放")
+        w["status"] = gr.Textbox(label="モデルの状態", value="モデルは読み込まれていません。", interactive=False)
 
     for device_control, precision_control in (
         (c["model_device"], c["model_precision"]),
@@ -797,7 +962,7 @@ def _precision_choices(device: str, precision: str):
 
 
 def _build_text_section(c: dict[str, Any]) -> None:
-    c["text"] = gr.Textbox(label="Text", lines=5, elem_id=TEXT_ELEM_ID)
+    c["text"] = gr.Textbox(label="テキスト", lines=5, elem_id=TEXT_ELEM_ID)
     _build_tag_helper(c["text"])
 
 
@@ -806,32 +971,32 @@ def _build_condition_section(c: dict[str, Any], w: dict[str, Any]) -> None:
     with gr.Row():
         with gr.Column():
             c["speaker_source"] = gr.Radio(
-                label="Speaker",
-                info="The voice comes from one source. None lets the model pick a voice.",
+                label="話者",
+                info="声の指定方法を1つ選びます。「なし」では声をランダムに選びます。",
                 choices=SPEAKER_SOURCE_CHOICES,
                 value=SPEAKER_NONE,
             )
             c["voice_caption"] = gr.Textbox(
-                label="Voice caption",
-                info="Describes who is speaking, e.g. age, gender and voice quality.",
+                label="声の説明",
+                info="年齢・性別・声質など、話者の声を説明します。",
                 lines=2,
                 visible=shown["voice_caption"],
             )
             w["voice_caption_unsupported"] = gr.Markdown(
-                "This MeanFlow checkpoint was distilled without voice captions. "
-                "Choose another speaker source.",
+                "このMeanFlowチェックポイントは声の説明に対応していません。"
+                "別の話者指定を選んでください。",
                 visible=shown["voice_caption_unsupported"],
             )
             with gr.Group(visible=shown["reference_panel"]) as w["reference_panel"]:
                 c["ref_wavs"] = gr.File(
-                    label="Reference audio (one or several clips, concatenated in this order)",
+                    label="参照音声（複数可・この順番で連結）",
                     type="filepath",
                     file_count="multiple",
                     file_types=["audio"],
                     allow_reordering=True,
                 )
             c["ref_embed"] = gr.File(
-                label="Speaker Inversion embedding (.speaker.safetensors)",
+                label="話者埋め込み（.speaker.safetensors）",
                 type="filepath",
                 file_count="single",
                 file_types=[".safetensors"],
@@ -839,22 +1004,20 @@ def _build_condition_section(c: dict[str, Any], w: dict[str, Any]) -> None:
             )
         with gr.Column():
             c["style_caption"] = gr.Textbox(
-                label="Style caption (optional)",
-                info="Describes how the text is spoken: emotion, tone, pace. "
-                "Works with any speaker source.",
+                label="話し方の説明（任意）",
+                info="感情、トーン、テンポなど、文章全体の話し方を説明します。",
                 lines=2,
             )
             c["continuation_enabled"] = gr.Checkbox(
-                label="Continue from existing audio", value=False
+                label="既存の音声から続きを生成", value=False
             )
             with gr.Group(visible=False) as w["continuation_panel"]:
                 gr.Markdown(
-                    "Give the audio to continue and its transcript. **Text** above is only "
-                    "what is spoken next, and the output is that new part only (the original "
-                    "audio is not included)."
+                    "続ける元音声と、その台本を指定してください。上の「テキスト」は"
+                    "続きの内容だけを入力し、生成音声にも続き部分だけが含まれます。"
                 )
-                c["original_text"] = gr.Textbox(label="Transcript of the original audio", lines=2)
-                c["continuation_wav"] = gr.Audio(label="Original audio", type="filepath")
+                c["original_text"] = gr.Textbox(label="元音声の台本", lines=2)
+                c["continuation_wav"] = gr.Audio(label="元の音声", type="filepath")
 
     c["continuation_enabled"].change(
         lambda enabled: gr.update(visible=bool(enabled)),
@@ -868,10 +1031,10 @@ def _build_length_section(c: dict[str, Any]) -> None:
     traits = UNLOADED_TRAITS
     with gr.Row():
         c["duration_mode"] = gr.Radio(
-            label="Length", choices=DURATION_MODE_CHOICES, value=DURATION_AUTO
+            label="長さ", choices=DURATION_MODE_CHOICES, value=DURATION_AUTO
         )
         c["seconds"] = gr.Slider(
-            label="Seconds",
+            label="秒数",
             minimum=REQUEST_DEFAULTS["min_seconds"],
             maximum=traits.max_seconds,
             value=min(INITIAL_MANUAL_SECONDS, traits.max_seconds),
@@ -879,8 +1042,8 @@ def _build_length_section(c: dict[str, Any]) -> None:
             visible=False,
         )
         c["duration_scale"] = gr.Slider(
-            label="Duration scale",
-            info="Stretches the predicted length (>1 longer, <1 shorter).",
+            label="再生時間倍率",
+            info="予測時間を調整します（1より大きいほど長くなります）。",
             minimum=0.5,
             maximum=2.0,
             value=REQUEST_DEFAULTS["duration_scale"],
@@ -888,14 +1051,14 @@ def _build_length_section(c: dict[str, Any]) -> None:
         )
     with gr.Row():
         c["num_candidates"] = gr.Slider(
-            label="Candidates",
+            label="候補数",
             minimum=1,
             maximum=MAX_CANDIDATES,
             value=REQUEST_DEFAULTS["num_candidates"],
             step=1,
         )
-        c["seed"] = gr.Textbox(label="Seed", placeholder="random", value="")
-        c["num_steps"] = _optional_number("Sampling steps", placeholder=_steps_placeholder(traits))
+        c["seed"] = gr.Textbox(label="シード", placeholder="ランダム", value="")
+        c["num_steps"] = _optional_number("サンプリングステップ", placeholder=_steps_placeholder(traits))
 
     c["duration_mode"].change(
         _length_controls,
@@ -904,9 +1067,9 @@ def _build_length_section(c: dict[str, Any]) -> None:
         api_visibility="private",
     )
     c["split_long_text"] = gr.Checkbox(
-        label="Split long text automatically",
+        label="長文を自動分割",
         value=REQUEST_DEFAULTS["split_long_text"],
-        info="Use automatic length and leave Max seconds blank. Continuations stay in one pass.",
+        info="自動の長さでは「最大秒数」を空欄にします。続き生成は1回で処理します。",
     )
 
 
@@ -933,60 +1096,59 @@ def _build_rf_section(c: dict[str, Any], w: dict[str, Any]) -> None:
         return gr.Slider(label=label, minimum=0.0, maximum=1.0, value=d[name], step=0.01)
 
     with gr.Group(visible=False) as w["meanflow_note"]:
-        gr.Markdown("This MeanFlow checkpoint has its guidance distilled into the weights.")
+        gr.Markdown("このMeanFlowチェックポイントではガイダンスが重みに組み込まれています。")
         c["mf_cuda_graph"] = gr.Checkbox(
-            label="CUDA Graph replay",
-            info="Reuse MeanFlow graphs on NVIDIA GPUs. Uses additional GPU memory.",
+            label="CUDAグラフ再生",
+            info="NVIDIA GPUでMeanFlowグラフを再利用します。追加のVRAMを使用します。",
             value=d["mf_cuda_graph"],
         )
     with gr.Group(visible=True) as w["rf_panel"]:
-        gr.Markdown("**Guidance and sampler (RF checkpoints)**")
+        gr.Markdown("**ガイダンスとサンプラー（RFチェックポイント）**")
         c["rf_cuda_graph"] = gr.Checkbox(
-            label="CUDA Graph replay",
-            info="Reuse RF graphs on NVIDIA GPUs. Uses additional GPU memory.",
+            label="CUDAグラフ再生",
+            info="NVIDIA GPUでRFグラフを再利用します。追加のVRAMを使用します。",
             value=d["rf_cuda_graph"],
         )
         with gr.Row():
             c["cfg_guidance_mode"] = gr.Dropdown(
-                label="Guidance mode",
-                info="independent: one unconditional pass per condition; "
-                "alternating: one condition per step.",
-                choices=["independent", "alternating"],
+                label="ガイダンスモード",
+                info="独立：条件ごとに無条件計算を分けます。交互：ステップごとに条件を切り替えます。",
+                choices=[("独立", "independent"), ("交互", "alternating")],
                 value=d["cfg_guidance_mode"],
             )
-            c["cfg_scale_text"] = scale("cfg_scale_text", "Text guidance")
-            c["cfg_scale_tag"] = scale("cfg_scale_tag", "Tag guidance")
+            c["cfg_scale_text"] = scale("cfg_scale_text", "テキストのガイダンス")
+            c["cfg_scale_tag"] = scale("cfg_scale_tag", "タグのガイダンス")
         with gr.Row():
-            c["cfg_scale_speaker"] = scale("cfg_scale_speaker", "Speaker guidance")
-            c["cfg_scale_voice"] = scale("cfg_scale_voice", "Voice caption guidance")
-            c["cfg_scale_style"] = scale("cfg_scale_style", "Style caption guidance")
-        gr.Markdown("Guidance interval in flow time (t = 1 is noise).")
+            c["cfg_scale_speaker"] = scale("cfg_scale_speaker", "話者のガイダンス")
+            c["cfg_scale_voice"] = scale("cfg_scale_voice", "声の説明ガイダンス")
+            c["cfg_scale_style"] = scale("cfg_scale_style", "話し方のガイダンス")
+        gr.Markdown("フロー時間でガイダンス範囲を指定します（t=1はノイズ、t=0は音声）。")
         with gr.Row():
-            c["cfg_min_t"] = flow_time("cfg_min_t", "Guidance from t (text, speaker)")
-            c["cfg_max_t"] = flow_time("cfg_max_t", "Guidance up to t")
+            c["cfg_min_t"] = flow_time("cfg_min_t", "開始t（テキスト・話者）")
+            c["cfg_max_t"] = flow_time("cfg_max_t", "終了t")
         with gr.Row():
-            c["cfg_min_t_voice"] = flow_time("cfg_min_t_voice", "Voice caption guidance from t")
-            c["cfg_min_t_style"] = flow_time("cfg_min_t_style", "Style caption guidance from t")
-            c["cfg_min_t_tag"] = flow_time("cfg_min_t_tag", "Tag guidance from t")
+            c["cfg_min_t_voice"] = flow_time("cfg_min_t_voice", "声の説明ガイダンス開始t")
+            c["cfg_min_t_style"] = flow_time("cfg_min_t_style", "話し方ガイダンス開始t")
+            c["cfg_min_t_tag"] = flow_time("cfg_min_t_tag", "タグガイダンス開始t")
         with gr.Row():
             c["t_schedule_mode"] = gr.Dropdown(
-                label="Time schedule",
-                info="RF defaults to 40 uniform steps. Choose nonuniform for 24 steps.",
-                choices=["linear", "nonuniform", "sway"],
+                label="タイムスケジュール",
+                info="RFは通常40ステップです。24ステップでは非均等配置を選べます。",
+                choices=[("線形", "linear"), ("非均等", "nonuniform"), ("スウェイ", "sway")],
                 value=d["t_schedule_mode"],
             )
             c["sway_coeff"] = gr.Slider(
-                label="Sway coefficient",
-                info="Used by the sway schedule.",
+                label="スウェイ係数",
+                info="スウェイスケジュールで使用します。",
                 minimum=-1.0,
                 maximum=1.5,
                 value=d["sway_coeff"],
                 step=0.1,
             )
             c["speaker_uncond_mode"] = gr.Dropdown(
-                label="Unconditional speaker",
-                info="mask: zero embedding; noise: Gaussian noise of the same scale.",
-                choices=["mask", "noise"],
+                label="無条件話者モード",
+                info="マスク：埋め込みをゼロ。ノイズ：同じ大きさのガウスノイズ。",
+                choices=[("マスク", "mask"), ("ノイズ", "noise")],
                 value=d["speaker_uncond_mode"],
             )
         with gr.Row():
@@ -1014,81 +1176,81 @@ def _build_rf_section(c: dict[str, Any], w: dict[str, Any]) -> None:
 
 def _build_advanced_section(c: dict[str, Any], w: dict[str, Any]) -> None:
     d = REQUEST_DEFAULTS
-    with gr.Accordion("Advanced", open=False):
+    with gr.Accordion("詳細設定", open=False):
         _build_rf_section(c, w)
         with gr.Group():
-            gr.Markdown("**Reference audio processing**")
+            gr.Markdown("**参照音声の処理**")
             with gr.Row():
                 c["ref_normalize_db"] = gr.Number(
-                    label="Reference loudness target (dB)",
-                    info="Blank leaves the level alone.",
+                    label="参照音声の音量目標（dB）",
+                    info="空欄なら音量を変更しません。",
                     value=d["ref_normalize_db"],
                     placeholder="off",
                 )
                 c["ref_ensure_max"] = gr.Checkbox(
-                    label="Scale down references that peak above 1",
-                    info="Applies when the loudness target is blank.",
+                    label="ピークが1を超える参照音声を下げる",
+                    info="音量目標が空欄の場合に適用します。",
                     value=d["ref_ensure_max"],
                 )
                 c["max_ref_seconds"] = _optional_number(
-                    "Max reference seconds", placeholder="checkpoint limit (<= 0: no cap)"
+                    "参照音声の最大秒数", placeholder="チェックポイント上限（0以下で制限なし）"
                 )
         with gr.Group():
-            gr.Markdown("**Limits**")
+            gr.Markdown("**上限設定**")
             with gr.Row():
                 c["max_seconds"] = _optional_number(
-                    "Max seconds",
+                    "最大秒数",
                     placeholder=_max_seconds_placeholder(UNLOADED_TRAITS),
                 )
                 c["max_text_len"] = _optional_number(
-                    "Max text tokens", placeholder="checkpoint limit"
+                    "最大テキストトークン", placeholder="チェックポイント上限"
                 )
                 c["max_voice_len"] = _optional_number(
-                    "Max voice caption tokens", placeholder="checkpoint limit"
+                    "最大声説明トークン", placeholder="チェックポイント上限"
                 )
                 c["max_style_len"] = _optional_number(
-                    "Max style caption tokens", placeholder="checkpoint limit"
+                    "最大話し方トークン", placeholder="チェックポイント上限"
                 )
         with gr.Group():
-            gr.Markdown("**Decoding**")
+            gr.Markdown("**復号設定**")
             with gr.Row():
                 c["context_kv_cache"] = gr.Checkbox(
-                    label="Context K/V cache",
-                    info="Precompute the text and speaker projections (faster).",
+                    label="コンテキストK/Vキャッシュ",
+                    info="テキストと話者の投影を事前計算して高速化します。",
                     value=d["context_kv_cache"],
                 )
                 c["decode_mode"] = gr.Dropdown(
-                    label="Decode mode",
-                    info="sequential: one candidate at a time; batch: all at once.",
-                    choices=["sequential", "batch"],
+                    label="復号モード",
+                    info="順次：候補を1件ずつ生成、バッチ：全候補をまとめて生成。",
+                    choices=[("順次", "sequential"), ("バッチ", "batch")],
                     value=d["decode_mode"],
                 )
                 c["trim_tail"] = gr.Checkbox(
-                    label="Trim flat tail",
-                    info="Cut each candidate where its latent goes flat.",
+                    label="無音の末尾を切る",
+                    info="潜在表現が一定になる末尾を候補ごとに切り取ります。",
                     value=d["trim_tail"],
                 )
             with gr.Row():
                 c["tail_window_size"] = gr.Number(
-                    label="Tail window (frames)", value=d["tail_window_size"], precision=0
+                    label="末尾判定幅（フレーム）", value=d["tail_window_size"], precision=0
                 )
                 c["tail_std_threshold"] = gr.Number(
-                    label="Tail std threshold", value=d["tail_std_threshold"]
+                    label="末尾の標準偏差しきい値", value=d["tail_std_threshold"]
                 )
                 c["tail_mean_threshold"] = gr.Number(
-                    label="Tail mean threshold", value=d["tail_mean_threshold"]
+                    label="末尾の平均しきい値", value=d["tail_mean_threshold"]
                 )
 
 
 def _build_output_section(w: dict[str, Any]) -> list[gr.Audio]:
-    w["generate_button"] = gr.Button("Generate", variant="primary")
+    w["generate_button"] = gr.Button("生成する", variant="primary")
     audios: list[gr.Audio] = []
     for first in range(0, MAX_CANDIDATES, AUDIO_COLUMNS):
         with gr.Row():
             for i in range(first, min(first + AUDIO_COLUMNS, MAX_CANDIDATES)):
                 audios.append(
                     gr.Audio(
-                        label=f"Candidate {i + 1}",
+                        label=f"候補{i + 1}",
                         type="filepath",
                         interactive=False,
                         visible=i == 0,
@@ -1096,9 +1258,9 @@ def _build_output_section(w: dict[str, Any]) -> list[gr.Audio]:
                     )
                 )
     with gr.Row():
-        w["used_seed"] = gr.Textbox(label="Seed used", interactive=False, scale=1)
-        w["messages"] = gr.Textbox(label="Messages", lines=6, interactive=False, scale=3)
-        w["timings"] = gr.Textbox(label="Stage timings", lines=6, interactive=False, scale=2)
+        w["used_seed"] = gr.Textbox(label="使用したシード", interactive=False, scale=1)
+        w["messages"] = gr.Textbox(label="メッセージ", lines=6, interactive=False, scale=3)
+        w["timings"] = gr.Textbox(label="処理時間", lines=6, interactive=False, scale=2)
     return audios
 
 
@@ -1177,9 +1339,8 @@ def build_ui(
     with gr.Blocks(title="Irodori-TTS") as demo:
         gr.Markdown(
             "# Irodori-TTS v5\n"
-            "Text to speech with a voice from a caption, reference audio or a speaker "
-            "embedding, an optional style caption, inline tags and continuation of "
-            "existing audio."
+            "声の説明、参照音声、話者埋め込み、話し方、タグ、続きの音声を組み合わせて"
+            "自然な日本語の音声を生成します。"
         )
         # Traits of the checkpoint this browser session last loaded.
         traits_state = gr.State(UNLOADED_TRAITS)
@@ -1311,13 +1472,16 @@ def build_parser() -> argparse.ArgumentParser:
 def launch_options(args: argparse.Namespace) -> dict[str, Any]:
     """The arguments of ``launch()``. The page plays the generated WAVs from the output
     directory, which the server may only serve when it is listed as allowed."""
+    os.environ.setdefault("IRODORI_ATTENTION_BACKEND", "sdpa")
+    os.environ.setdefault("IRODORI_SDPA_CUDNN", "0")
+    os.environ.setdefault("IRODORI_DISABLE_TRITON", "1")
     return {
         "server_name": args.server_name,
         "server_port": args.server_port,
         "share": bool(args.share),
         "debug": bool(args.debug),
         "css": TAG_HELPER_CSS,
-        "head": tag_autocomplete_head(load_tag_suggestions()),
+        "head": tag_autocomplete_head(load_tag_suggestions()) + RESPONSIVE_LAYOUT_HEAD,
         "allowed_paths": [str(Path(args.output_dir).expanduser().resolve())],
     }
 

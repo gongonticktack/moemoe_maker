@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from .conditions import CONDITION_NAMES, Conditions
 from .duration_units import DurationTokenLayout, build_duration_token_layout
 from .kernels import fa2, fa3, fa4
-from .kernels.flash import is_blackwell
+from .kernels.flash import disabled, is_blackwell
 from .layers import half_rotary, masked_mean
 from .lfm_decoder import DECODER_BLOCK, LFMDecoder
 from .model import TextToLatentRFDiT
@@ -321,7 +321,11 @@ class VelocityGraphs:
         self.fused = supports_fused_f16(model)
         self.model_fp16_accum = model_fp16_accum and model.dtype == torch.float16
         self.model_deterministic = model_deterministic
-        flash = not self.fused and model.dtype in (torch.bfloat16, torch.float16)
+        flash = (
+            not disabled()
+            and not self.fused
+            and model.dtype in (torch.bfloat16, torch.float16)
+        )
         self.paged = flash and (
             fa3.usable(model.device, model.dtype)
             or (
