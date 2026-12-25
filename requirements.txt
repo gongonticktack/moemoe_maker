@@ -1,2 +1,2 @@
 --extra-index-url https://download.pytorch.org/whl/cu132
--e ./irodori[cu132]
+-e .[cu132]
