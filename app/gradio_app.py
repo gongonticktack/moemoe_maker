@@ -420,161 +420,166 @@ def _readable_errors(fn: Callable) -> Callable:
 # ------------------------------------------------------------------------------ tag helper
 
 TAG_HELPER_CSS = """
+/* Glassmorphism theme. Palette seeds (Color Hunt): #1A1A40 #270082 #7A0BC0 #FA58B6,
+   expanded into a dark tonal ramp; pink is the accent, violet the sub color. */
 :root {
   color-scheme: dark;
   --irodori-bg: #0b1020;
-  --irodori-card: rgba(22, 28, 45, 0.82);
-  --irodori-input: rgba(12, 18, 32, 0.88);
-  --irodori-text: #e6eaf2;
-  --irodori-muted: #a8b2c5;
-  --irodori-border: rgba(148, 163, 184, 0.24);
-  --irodori-accent: #8b72ee;
-  --irodori-accent-strong: #c4b5fd;
-  --background-fill-primary: #171e31;
-  --body-text-color: #e6eaf2;
-  --border-color-primary: rgba(148, 163, 184, 0.3);
-  --color-accent-soft: rgba(139, 114, 238, 0.2);
+  --irodori-card: rgba(255, 255, 255, 0.07);
+  --irodori-card-strong: rgba(255, 255, 255, 0.11);
+  --irodori-input: rgba(10, 8, 32, 0.45);
+  --irodori-text: #f6f0ff;
+  --irodori-muted: #c9bde0;
+  --irodori-border: rgba(255, 255, 255, 0.18);
+  --irodori-accent: #fa58b6;
+  --irodori-accent-strong: #ff8acb;
+  --irodori-violet: #7a0bc0;
+  --background-fill-primary: rgba(26, 26, 64, 0.72);
+  --body-text-color: #f6f0ff;
+  --border-color-primary: rgba(255, 255, 255, 0.18);
+  --color-accent-soft: rgba(250, 88, 182, 0.22);
 }
 
 body,
 .gradio-container {
   color: var(--irodori-text) !important;
   background:
-    radial-gradient(circle at 10% 12%, rgba(124, 58, 237, 0.22), transparent 30rem),
-    radial-gradient(circle at 88% 14%, rgba(219, 39, 119, 0.16), transparent 26rem),
-    radial-gradient(circle at 75% 92%, rgba(8, 145, 178, 0.2), transparent 28rem),
-    linear-gradient(135deg, #0b1020 0%, #151223 52%, #0b1722 100%) !important;
+    radial-gradient(circle at 8% 6%, rgba(250, 88, 182, 0.34), transparent 30rem),
+    radial-gradient(circle at 92% 12%, rgba(122, 11, 192, 0.38), transparent 28rem),
+    radial-gradient(circle at 78% 94%, rgba(39, 0, 130, 0.5), transparent 30rem),
+    linear-gradient(135deg, #0b1020 0%, #1a1a40 52%, #270082 100%) !important;
   background-attachment: fixed !important;
   min-height: 100vh;
 }
 
 .gradio-container {
-  max-width: 1080px !important;
+  max-width: 880px !important;
   margin: 0 auto !important;
   padding: 22px 16px 36px !important;
-  overflow-x: hidden;
 }
+.gradio-container main { gap: 14px; width: 100%; }
 
-.gradio-container main {
-  gap: 14px;
-  width: 100%;
+/* Header hero */
+.gradio-container .app-header {
+  border: 1px solid var(--irodori-border) !important;
+  border-radius: 22px !important;
+  background: linear-gradient(120deg, rgba(250,88,182,.20), rgba(122,11,192,.18)) !important;
+  box-shadow: 0 18px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.28) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  padding: 18px 22px !important;
 }
-
 .gradio-container h1 {
-  margin: 0 0 6px;
-  color: var(--irodori-accent-strong) !important;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  margin: 0 0 6px; color: #fff !important; font-size: 2rem; font-weight: 800;
+  letter-spacing: -0.02em; text-shadow: 0 2px 18px rgba(250,88,182,.55);
 }
+.gradio-container p, .gradio-container label, .gradio-container .info,
+.gradio-container .wrap { color: var(--irodori-text) !important; }
+.gradio-container .info, .gradio-container .block-label,
+.gradio-container .block label { color: var(--irodori-muted) !important; }
 
-.gradio-container p,
-.gradio-container label,
-.gradio-container .info,
-.gradio-container .wrap {
-  color: var(--irodori-text) !important;
-}
-
-.gradio-container .info,
-.gradio-container .svelte-1gfkn6j,
-.gradio-container .block-label,
-.gradio-container .block label {
-  color: var(--irodori-muted) !important;
-}
-
-.gradio-container [role="listbox"],
-.gradio-container [role="combobox"],
-.gradio-container select,
-.gradio-container select option {
-  color: var(--irodori-text) !important;
-  background: #171e31 !important;
-  border-color: #424b63 !important;
-}
-
-.gradio-container [role="listbox"] * {
-  color: var(--irodori-text) !important;
-}
-
+/* Glass surfaces. No backdrop-filter on .block: it becomes the containing block for
+   absolutely positioned dropdown lists and breaks their placement and clicks. */
 .gradio-container .accordion,
 .gradio-container .form,
-.gradio-container .gr-group,
-.gradio-container .block {
+.gradio-container .gr-group {
   min-width: 0;
   border: 1px solid var(--irodori-border) !important;
-  border-radius: 14px !important;
+  border-radius: 18px !important;
   background: var(--irodori-card) !important;
-  box-shadow: 0 10px 30px rgba(76, 62, 126, 0.12) !important;
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: 0 14px 36px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.20) !important;
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
 }
+.gradio-container .block {
+  min-width: 0;
+  border: 1px solid rgba(255,255,255,.12) !important;
+  border-radius: 16px !important;
+  background: rgba(255,255,255,.05) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important;
+  overflow: visible !important;
+}
+.gradio-container .accordion { overflow: visible !important; }
 
-.gradio-container input,
-.gradio-container textarea,
-.gradio-container select,
-.gradio-container .dropdown {
+/* Inputs */
+.gradio-container input, .gradio-container textarea,
+.gradio-container select, .gradio-container .dropdown {
   color: var(--irodori-text) !important;
-  border: 1px solid rgba(139, 92, 246, 0.22) !important;
-  border-radius: 10px !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 12px !important;
   background: var(--irodori-input) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 2px rgba(38, 52, 77, 0.04);
 }
+.gradio-container input:focus, .gradio-container textarea:focus {
+  border-color: var(--irodori-accent) !important;
+  box-shadow: 0 0 0 3px rgba(250,88,182,.28) !important;
+  outline: none !important;
+}
+.gradio-container [role="listbox"], .gradio-container [role="combobox"],
+.gradio-container select, .gradio-container select option {
+  color: var(--irodori-text) !important; background: #241447 !important;
+}
+/* Dropdown option list must float above glass cards and receive clicks. */
+.gradio-container .options, .gradio-container ul.options,
+.gradio-container [role="listbox"] {
+  position: absolute !important; z-index: 9999 !important;
+  pointer-events: auto !important;
+  border: 1px solid var(--irodori-border) !important; border-radius: 14px !important;
+  background: rgba(30, 18, 64, 0.92) !important;
+  box-shadow: 0 22px 48px rgba(0,0,0,.5) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  max-height: 320px; overflow-y: auto;
+}
+.gradio-container .options li, .gradio-container [role="option"] {
+  color: var(--irodori-text) !important; padding: 8px 12px !important; cursor: pointer;
+}
+.gradio-container .options li:hover, .gradio-container [role="option"]:hover,
+.gradio-container .options li.selected { background: rgba(250,88,182,.28) !important; }
 
+/* Buttons, sliders, checks, tabs, audio */
 .gradio-container button {
   color: var(--irodori-text) !important;
   border: 1px solid var(--irodori-border) !important;
-  background: rgba(30, 38, 58, 0.92) !important;
-  border-radius: 10px !important;
+  background: rgba(255,255,255,.09) !important; border-radius: 14px !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
-
-.gradio-container button.primary,
-.gradio-container button.svelte-1ipelgc.primary {
-  color: #ffffff !important;
-  border: 0 !important;
-  border-radius: 14px !important;
-  background: var(--irodori-accent) !important;
-  box-shadow: 0 6px 16px rgba(109, 76, 230, 0.24) !important;
-  font-weight: 700;
+.gradio-container button:hover { background: rgba(255,255,255,.16) !important; }
+.gradio-container button.primary {
+  color: #fff !important; border: 0 !important; border-radius: 16px !important;
+  background: linear-gradient(120deg, var(--irodori-accent), var(--irodori-violet)) !important;
+  box-shadow: 0 12px 30px rgba(250,88,182,.38), inset 0 1px 0 rgba(255,255,255,.4) !important;
+  font-weight: 800; font-size: 1.05rem; padding: 14px !important;
 }
-
-.gradio-container button.primary:hover {
-  background: var(--irodori-accent-strong) !important;
+.gradio-container button.primary:hover { filter: brightness(1.12); }
+.gradio-container input[type="range"] { accent-color: var(--irodori-accent); }
+.gradio-container input[type="checkbox"], .gradio-container input[type="radio"] {
+  accent-color: var(--irodori-accent);
 }
-
+.gradio-container .tab-nav button { border-radius: 999px !important; }
+.gradio-container .tab-nav button.selected {
+  background: rgba(250,88,182,.30) !important; color: #fff !important;
+}
 .gradio-container audio {
-  border-radius: 14px;
-  background: #171e31;
+  border-radius: 14px; background: rgba(10,8,32,.5); width: 100%;
 }
-
-.gradio-container .row {
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-
-footer, .gradio-container footer {
-  opacity: 0.72;
-}
+.gradio-container .row { align-items: flex-start; flex-wrap: wrap; }
+footer, .gradio-container footer { opacity: 0.6; }
 
 .tag-helper { gap: 4px !important; flex-wrap: wrap; }
 .tag-helper button { flex: 0 0 auto !important; min-width: 0 !important; }
 .tag-suggestions {
-  position: absolute; z-index: 1000; display: none; min-width: 220px; max-width: 480px;
-  background: var(--background-fill-primary); color: var(--body-text-color);
-  border: 1px solid var(--border-color-primary); border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); font-size: 14px; overflow: hidden;
+  position: absolute; z-index: 10000; display: none; min-width: 220px; max-width: 480px;
+  background: rgba(30,18,64,.94); color: var(--body-text-color);
+  border: 1px solid var(--border-color-primary); border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); font-size: 14px; overflow: hidden;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
 }
 .tag-suggestion {
   padding: 4px 10px; cursor: pointer; white-space: nowrap;
   display: flex; justify-content: space-between; gap: 16px; align-items: baseline;
 }
 .tag-tier { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid; }
-.tag-tier-1 { color: #15803d; }
-.tag-tier-2 { color: #1d4ed8; }
-.tag-tier-3 { color: #6b7280; }
-.dark .tag-tier-1 { color: #4ade80; }
-.dark .tag-tier-2 { color: #60a5fa; }
-.dark .tag-tier-3 { color: #9ca3af; }
+.tag-tier-1 { color: #4ade80; } .tag-tier-2 { color: #93c5fd; } .tag-tier-3 { color: #c9bde0; }
 .tag-suggestion.active, .tag-suggestion:hover { background: var(--color-accent-soft); }
 """
 
@@ -870,7 +875,7 @@ def _build_model_section(
     for mode in (model_precision, codec_precision):
         if mode not in precisions:
             raise ValueError(f"Precision {mode!r} is unavailable on {device}")
-    with gr.Accordion("モデル", open=True):
+    with gr.Accordion("モデル設定", open=False):
         with gr.Row():
             c["checkpoint_source"] = gr.Textbox(
                 label="チェックポイント",
@@ -965,7 +970,8 @@ def _precision_choices(device: str, precision: str):
 
 def _build_text_section(c: dict[str, Any]) -> None:
     c["text"] = gr.Textbox(label="テキスト", lines=5, elem_id=TEXT_ELEM_ID)
-    _build_tag_helper(c["text"])
+    with gr.Accordion("タグ", open=False):
+        _build_tag_helper(c["text"])
 
 
 def _build_condition_section(c: dict[str, Any], w: dict[str, Any]) -> None:
@@ -1031,48 +1037,49 @@ def _build_condition_section(c: dict[str, Any], w: dict[str, Any]) -> None:
 
 def _build_length_section(c: dict[str, Any]) -> None:
     traits = UNLOADED_TRAITS
-    with gr.Row():
-        c["duration_mode"] = gr.Radio(
-            label="長さ", choices=DURATION_MODE_CHOICES, value=DURATION_AUTO
-        )
-        c["seconds"] = gr.Slider(
-            label="秒数",
-            minimum=REQUEST_DEFAULTS["min_seconds"],
-            maximum=traits.max_seconds,
-            value=min(INITIAL_MANUAL_SECONDS, traits.max_seconds),
-            step=0.1,
-            visible=False,
-        )
-        c["duration_scale"] = gr.Slider(
-            label="再生時間倍率",
-            info="予測時間を調整します（1より大きいほど長くなります）。",
-            minimum=0.5,
-            maximum=2.0,
-            value=REQUEST_DEFAULTS["duration_scale"],
-            step=0.01,
-        )
-    with gr.Row():
-        c["num_candidates"] = gr.Slider(
-            label="候補数",
-            minimum=1,
-            maximum=MAX_CANDIDATES,
-            value=REQUEST_DEFAULTS["num_candidates"],
-            step=1,
-        )
-        c["seed"] = gr.Textbox(label="シード", placeholder="ランダム", value="")
-        c["num_steps"] = _optional_number("サンプリングステップ", placeholder=_steps_placeholder(traits))
+    with gr.Accordion("長さ・候補", open=False):
+        with gr.Row():
+            c["duration_mode"] = gr.Radio(
+                label="長さ", choices=DURATION_MODE_CHOICES, value=DURATION_AUTO
+            )
+            c["seconds"] = gr.Slider(
+                label="秒数",
+                minimum=REQUEST_DEFAULTS["min_seconds"],
+                maximum=traits.max_seconds,
+                value=min(INITIAL_MANUAL_SECONDS, traits.max_seconds),
+                step=0.1,
+                visible=False,
+            )
+            c["duration_scale"] = gr.Slider(
+                label="再生時間倍率",
+                info="予測時間を調整します（1より大きいほど長くなります）。",
+                minimum=0.5,
+                maximum=2.0,
+                value=REQUEST_DEFAULTS["duration_scale"],
+                step=0.01,
+            )
+        with gr.Row():
+            c["num_candidates"] = gr.Slider(
+                label="候補数",
+                minimum=1,
+                maximum=MAX_CANDIDATES,
+                value=REQUEST_DEFAULTS["num_candidates"],
+                step=1,
+            )
+            c["seed"] = gr.Textbox(label="シード", placeholder="ランダム", value="")
+            c["num_steps"] = _optional_number("サンプリングステップ", placeholder=_steps_placeholder(traits))
 
-    c["duration_mode"].change(
-        _length_controls,
-        inputs=[c["duration_mode"]],
-        outputs=[c["seconds"], c["duration_scale"]],
-        api_visibility="private",
-    )
-    c["split_long_text"] = gr.Checkbox(
-        label="長文を自動分割",
-        value=REQUEST_DEFAULTS["split_long_text"],
-        info="自動の長さでは「最大秒数」を空欄にします。続き生成は1回で処理します。",
-    )
+        c["duration_mode"].change(
+            _length_controls,
+            inputs=[c["duration_mode"]],
+            outputs=[c["seconds"], c["duration_scale"]],
+            api_visibility="private",
+        )
+        c["split_long_text"] = gr.Checkbox(
+            label="長文を自動分割",
+            value=REQUEST_DEFAULTS["split_long_text"],
+            info="自動の長さでは「最大秒数」を空欄にします。続き生成は1回で処理します。",
+        )
 
 
 def _steps_placeholder(traits: CheckpointTraits) -> str:
@@ -1259,10 +1266,11 @@ def _build_output_section(w: dict[str, Any]) -> list[gr.Audio]:
                         min_width=200,
                     )
                 )
-    with gr.Row():
-        w["used_seed"] = gr.Textbox(label="使用したシード", interactive=False, scale=1)
-        w["messages"] = gr.Textbox(label="メッセージ", lines=6, interactive=False, scale=3)
-        w["timings"] = gr.Textbox(label="処理時間", lines=6, interactive=False, scale=2)
+    with gr.Accordion("ログ", open=False):
+        with gr.Row():
+            w["used_seed"] = gr.Textbox(label="使用したシード", interactive=False, scale=1)
+            w["messages"] = gr.Textbox(label="メッセージ", lines=6, interactive=False, scale=3)
+            w["timings"] = gr.Textbox(label="処理時間", lines=6, interactive=False, scale=2)
     return audios
 
 
@@ -1340,9 +1348,8 @@ def build_ui(
     w: dict[str, Any] = {}
     with gr.Blocks(title="moemoe_maker") as demo:
         gr.Markdown(
-            "# moemoe_maker\n"
-            "声の説明、参照音声、話者埋め込み、話し方、タグ、続きの音声を組み合わせて"
-            "自然な日本語の音声を生成します。"
+            "# moemoe_maker\nテキストと声を選んで、生成するだけ。",
+            elem_classes=["app-header"],
         )
         # Traits of the checkpoint this browser session last loaded.
         traits_state = gr.State(UNLOADED_TRAITS)
