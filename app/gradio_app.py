@@ -77,6 +77,10 @@ DURATION_MODE_CHOICES = [
 
 SCOPED_TAGS = ("whisper", "emphasis", "soft", "fast", "slow", "stress", "forceful")
 TEXT_ELEM_ID = "irodori-text"
+# Gradio's waveform defaults to orange; keep it in the pink/violet theme.
+WAVEFORM_OPTIONS = gr.WaveformOptions(
+    waveform_color="#fa58b6", waveform_progress_color="#ffd3ea"
+)
 
 KEY_DEFAULTS = {f.name: f.default for f in fields(RuntimeKey) if f.default is not MISSING}
 REQUEST_DEFAULTS = {f.name: f.default for f in fields(SamplingRequest) if f.default is not MISSING}
@@ -424,7 +428,7 @@ TAG_HELPER_CSS = """
    expanded into a dark tonal ramp; pink is the accent, violet the sub color.
    Gradio's own variables are set first so every component (slider, radio, file,
    dropdown) inherits the theme instead of its light/orange defaults. */
-:root, .gradio-container {
+:root, body.dark, gradio-app, .gradio-container, .gradio-container.dark {
   color-scheme: dark;
   --irodori-text: #f6f0ff;
   --irodori-muted: #c9bde0;
@@ -479,15 +483,22 @@ TAG_HELPER_CSS = """
   --button-large-radius: 14px;
 }
 
-body {
+/* The gradient lives on html/body, and gradio-app (which Gradio paints opaque
+   near-black in dark mode) must not cover it. Glows repeat down the page so the
+   glass cards have color behind them at every scroll position. */
+html, body {
   background:
-    radial-gradient(circle at 8% 6%, rgba(250, 88, 182, 0.30), transparent 30rem),
-    radial-gradient(circle at 92% 12%, rgba(122, 11, 192, 0.36), transparent 28rem),
-    radial-gradient(circle at 78% 94%, rgba(39, 0, 130, 0.5), transparent 30rem),
-    linear-gradient(135deg, #0b1020 0%, #1a1a40 52%, #270082 100%) !important;
+    radial-gradient(circle at 8% 4%, rgba(250, 88, 182, 0.30), transparent 34rem),
+    radial-gradient(circle at 94% 10%, rgba(122, 11, 192, 0.38), transparent 32rem),
+    radial-gradient(circle at 12% 38%, rgba(122, 11, 192, 0.30), transparent 30rem),
+    radial-gradient(circle at 88% 62%, rgba(250, 88, 182, 0.24), transparent 30rem),
+    radial-gradient(circle at 20% 88%, rgba(250, 88, 182, 0.22), transparent 28rem),
+    radial-gradient(circle at 82% 96%, rgba(39, 0, 130, 0.65), transparent 32rem),
+    linear-gradient(150deg, #141233 0%, #1e0f4a 45%, #270082 82%, #2c0a52 100%) !important;
   background-attachment: fixed !important;
   min-height: 100vh;
 }
+gradio-app { background: transparent !important; display: block; }
 .gradio-container {
   color: var(--irodori-text) !important;
   background: transparent !important;
@@ -527,33 +538,47 @@ body {
 
 /* Glass surfaces. No backdrop-filter on .block: it becomes the containing block for
    absolutely positioned dropdown lists and breaks their placement and clicks. */
-.gradio-container .accordion, .gradio-container .gr-accordion, .gradio-container .gr-group {
+.gradio-container .gr-group {
   min-width: 0;
-  border: 1px solid var(--irodori-border) !important;
-  border-radius: 18px !important;
-  background: rgba(18,14,48,.42) !important;
-  box-shadow: 0 14px 36px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.18) !important;
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 0 !important; background: transparent !important; box-shadow: none !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
   overflow: visible !important;
 }
 .gradio-container div.block, .gradio-container fieldset.block {
   min-width: 0;
-  border: 1px solid rgba(255,255,255,.12) !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
   border-radius: 16px !important;
-  background: rgba(255,255,255,.05) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(122,11,192,.10)) !important;
+  box-shadow: 0 10px 28px rgba(10,4,40,.28), inset 0 1px 0 rgba(255,255,255,.16) !important;
   overflow: visible !important;
   padding: 14px 16px 16px !important;
 }
-.gradio-container .gr-group .block, .gradio-container .accordion .block { background: rgba(255,255,255,.035) !important; }
+.gradio-container .gr-group .block, .gradio-container .accordion .block {
+  background: linear-gradient(145deg, rgba(250,88,182,.05), rgba(122,11,192,.09)) !important;
+}
 .gradio-container .gr-group .gr-group { background: rgba(255,255,255,.025) !important; box-shadow: none !important; }
-.gradio-container .accordion > button, .gradio-container .label-wrap {
-  padding: 15px 20px !important; line-height: 1.5; font-size: 1.02rem; min-height: 0 !important;
+/* The inner .wrap Gradio puts inside every block must not paint a second frame. */
+.gradio-container .block > .wrap {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 !important;
+}
+/* Accordion: a block whose direct child is the label button. No block padding,
+   so a closed accordion is just its header row, not a tall empty box. */
+.gradio-container .block:has(> button.label-wrap) { padding: 0 !important; }
+.gradio-container button.label-wrap {
+  display: flex !important; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; box-sizing: border-box;
+  padding: 14px 20px !important; line-height: 1.5; font-size: 1.02rem;
+  min-height: 52px !important; height: auto !important;
   background: transparent !important; border: 0 !important; box-shadow: none !important;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-.gradio-container .accordion .wrap { padding: 4px 14px 16px !important; }
+.gradio-container .block:has(> button.label-wrap) > .wrap { padding: 2px 16px 16px !important; }
+/* Header: no outer frame around the hero card. */
+.gradio-container .block:has(.app-header) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 !important;
+}
 
 /* Text-like inputs only: range/checkbox/radio/file keep their own geometry. */
 .gradio-container textarea, .gradio-container select,
@@ -668,6 +693,7 @@ body {
   background: rgba(30,18,64,.85) !important; color: #e9defc !important;
   border: 1px solid rgba(255,255,255,.16) !important; border-radius: 999px !important;
   padding: 4px 12px !important; margin: 0 0 10px !important; font-size: .88rem; line-height: 1.4;
+  max-width: calc(100% - 92px); box-sizing: border-box;
 }
 .gradio-container [data-testid="block-label"] svg { width: 14px !important; height: 14px !important; }
 .gradio-container .upload-container {
@@ -684,22 +710,87 @@ body {
 }
 .gradio-container [data-testid="upload-icon"] svg { width: 30px !important; height: 30px !important; color: var(--irodori-accent); }
 .gradio-container .file-preview, .gradio-container .file { color: var(--irodori-text) !important; }
+/* Selected-file rows: glass, not Gradio's near-black table row. */
+.gradio-container .file-preview-holder { margin-top: 8px; width: 100%; }
+.gradio-container table.file-preview { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+.gradio-container table.file-preview tr.file {
+  background: rgba(122,11,192,.20) !important; color: var(--irodori-text) !important;
+}
+.gradio-container table.file-preview td {
+  padding: 9px 12px !important; border: 0 !important; vertical-align: middle;
+}
+.gradio-container table.file-preview td:first-child { border-radius: 10px 0 0 10px; }
+.gradio-container table.file-preview td:last-child { border-radius: 0 10px 10px 0; text-align: right; }
+.gradio-container table.file-preview .download { color: #ff8acb !important; }
 
-/* Buttons, tabs, audio */
-.gradio-container button {
+/* Buttons, tabs, audio. The roomy padding is for text buttons only: icon buttons
+   (upload/clear/download/share, player controls) keep compact geometry, or their
+   glyphs are squeezed to zero width and the row bursts out of the card. */
+.gradio-container button:not(.icon-button):not(.label-wrap):not(.icon) {
   color: var(--irodori-text) !important;
   border: 1px solid var(--irodori-border) !important;
   background: rgba(255,255,255,.09) !important; border-radius: 14px !important;
   min-height: 48px !important; padding: 12px 20px !important; line-height: 1.5;
 }
 .gradio-container button:hover { background: rgba(255,255,255,.16) !important; }
-.gradio-container button.primary {
+.gradio-container .icon-button-wrapper {
+  position: absolute !important; top: 10px !important; right: 12px !important;
+  display: flex !important; gap: 6px; align-items: center;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 !important; margin: 0 !important; z-index: 5;
+}
+.gradio-container button.icon-button, .gradio-container .icon-button-wrapper a {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  width: 34px !important; height: 34px !important; min-height: 0 !important;
+  padding: 0 !important; margin: 0 !important; box-sizing: border-box;
+  color: var(--irodori-text) !important;
+  background: rgba(255,255,255,.10) !important;
+  border: 1px solid rgba(255,255,255,.18) !important; border-radius: 10px !important;
+  box-shadow: none !important; cursor: pointer;
+}
+.gradio-container button.icon-button:hover { background: rgba(250,88,182,.28) !important; }
+.gradio-container .icon-button-wrapper a.download-link {
+  background: transparent !important; border: 0 !important; width: auto !important; height: auto !important;
+}
+.gradio-container button.icon-button button {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  min-height: 0 !important; padding: 0 !important; width: auto !important; height: auto !important;
+}
+.gradio-container .gr-group { padding: 0 !important; }
+.gradio-container .gr-group .block:not(:has(.wrap-inner)) { overflow: hidden !important; }
+.gradio-container button.icon-button svg { width: 16px !important; height: 16px !important; flex: 0 0 auto; }
+/* Audio player controls */
+.gradio-container .controls { align-items: center; gap: 10px; }
+.gradio-container .controls button {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  min-height: 42px !important; height: 42px; padding: 8px 14px !important; margin: 0 !important;
+  color: var(--irodori-text) !important;
+  background: rgba(255,255,255,.09) !important;
+  border: 1px solid rgba(255,255,255,.18) !important; border-radius: 12px !important;
+  box-shadow: none !important; cursor: pointer;
+}
+.gradio-container .controls button:hover { background: rgba(250,88,182,.26) !important; }
+.gradio-container .controls button svg {
+  width: 20px !important; height: 20px !important; flex: 0 0 auto; display: block;
+}
+.gradio-container .controls .play-pause-button { width: 54px; }
+.gradio-container .waveform-container { margin-top: 6px; }
+.gradio-container .timestamps { color: var(--irodori-muted) !important; }
+/* Empty audio drop zone: compact, dashed, themed (not a tall grey slab). */
+.gradio-container .audio-container { min-height: 0 !important; }
+.gradio-container .audio-container button.center {
+  min-height: 132px !important; height: 132px !important; width: 100%; overflow: hidden;
+  background: rgba(10,8,32,.35) !important;
+  border: 1.5px dashed rgba(250,88,182,.45) !important; border-radius: 14px !important;
+  color: var(--irodori-muted) !important; box-shadow: none !important;
+}
+.gradio-container button.lg.primary.primary {
   color: #fff !important; border: 0 !important; border-radius: 16px !important;
   background: linear-gradient(120deg, var(--irodori-accent), var(--irodori-violet)) !important;
   box-shadow: 0 12px 30px rgba(250,88,182,.38), inset 0 1px 0 rgba(255,255,255,.4) !important;
   font-weight: 800; font-size: 1.05rem; padding: 16px 22px !important; min-height: 56px !important;
 }
-.gradio-container button.primary:hover { filter: brightness(1.12); }
+.gradio-container button.lg.primary.primary:hover { filter: brightness(1.12); }
 .gradio-container .tab-nav button { border-radius: 999px !important; }
 .gradio-container .tab-nav button.selected { background: rgba(250,88,182,.30) !important; color: #fff !important; }
 .gradio-container audio { border-radius: 14px; background: rgba(10,8,32,.5); width: 100%; }
@@ -1130,7 +1221,9 @@ def _build_condition_section(c: dict[str, Any], w: dict[str, Any]) -> None:
                     "続きの内容だけを入力し、生成音声にも続き部分だけが含まれます。"
                 )
                 c["original_text"] = gr.Textbox(label="元音声の台本", lines=2)
-                c["continuation_wav"] = gr.Audio(label="元の音声", type="filepath")
+                c["continuation_wav"] = gr.Audio(
+                    label="元の音声", type="filepath", waveform_options=WAVEFORM_OPTIONS
+                )
 
     c["continuation_enabled"].change(
         lambda enabled: gr.update(visible=bool(enabled)),
@@ -1369,6 +1462,7 @@ def _build_output_section(w: dict[str, Any]) -> list[gr.Audio]:
                         interactive=False,
                         visible=i == 0,
                         min_width=200,
+                        waveform_options=WAVEFORM_OPTIONS,
                     )
                 )
     with gr.Accordion("ログ", open=False):
