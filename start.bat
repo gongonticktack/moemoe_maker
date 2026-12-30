@@ -12,10 +12,21 @@ if not exist "%ROOT%app\gradio_app.py" (
 
 set "PYTHON=%ROOT%.venv\Scripts\python.exe"
 
+rem Find a base Python 3.12 interpreter. The py launcher cannot always
+rem select a uv-managed Python with a plain -3.12, so also read the base
+rem location recorded in an existing venv's pyvenv.cfg, and ask uv itself.
+set "BASE_HOME="
+if exist "%ROOT%.venv\pyvenv.cfg" for /f "tokens=2* delims==" %%A in ('findstr /b /c:"home" "%ROOT%.venv\pyvenv.cfg"') do set "BASE_HOME=%%A"
+if not defined BASE_HOME if exist "%ROOT%.venv-uv.bak\pyvenv.cfg" for /f "tokens=2* delims==" %%A in ('findstr /b /c:"home" "%ROOT%.venv-uv.bak\pyvenv.cfg"') do set "BASE_HOME=%%A"
+if defined BASE_HOME if "%BASE_HOME:~0,1%"==" " set "BASE_HOME=%BASE_HOME:~1%"
+set "BASE_EXE="
+if defined BASE_HOME set "BASE_EXE=%BASE_HOME%\python.exe"
+if not defined BASE_EXE for /f "delims=" %%A in ('uv python find 3.12 2^>nul') do set "BASE_EXE=%%A"
+
 rem Windows application control (Device Guard / Smart App Control) can block
 rem the unsigned launcher that uv places in .venv\Scripts\python.exe. A venv
-rem created by the standard library (py -m venv) holds a plain copy of the
-rem base interpreter instead, which the policy lets through. If an old
+rem created by the standard library (python -m venv) holds a plain copy of
+rem the base interpreter instead, which the policy lets through. If an old
 rem uv-created venv is found, set it aside and rebuild it the standard way.
 if exist "%ROOT%.venv\pyvenv.cfg" (
     findstr /c:"uv =" "%ROOT%.venv\pyvenv.cfg" >nul 2>nul
@@ -27,14 +38,9 @@ if exist "%ROOT%.venv\pyvenv.cfg" (
 )
 
 if not exist "%PYTHON%" (
-    where.exe py >nul 2>nul
-    if errorlevel 1 (
-        echo Python launcher was not found. Install Python 3.12 and try again.
-        pause
-        exit /b 1
-    )
-    py -3.12 -m venv "%ROOT%.venv"
-    if errorlevel 1 (
+    py -3.12 -m venv "%ROOT%.venv" 2>nul
+    if not exist "%PYTHON%" if defined BASE_EXE "%BASE_EXE%" -m venv "%ROOT%.venv"
+    if not exist "%PYTHON%" (
         echo Could not create the Python environment. Python 3.12 is required.
         pause
         exit /b 1
