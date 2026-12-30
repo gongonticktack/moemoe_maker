@@ -11,7 +11,11 @@ Windows では `start.bat` をダブルクリックしてね。
 初回だけ Python 3.12 の仮想環境を作って、依存関係を入れるよ。
 起動したらブラウザで `http://127.0.0.1:7860/` が開くよ。
 
-手動で起動する場合はこうだよ。
+Windows のアプリ制御ポリシー（Device Guard / Smart App Control）は、uv が仮想環境に置く未署名のランチャー（.venv\Scripts\python.exe）をブロックすることがあるよ。
+そのため start.bat は標準ライブラリの `py -3.12 -m venv` で仮想環境を作る方式にしてあるよ。
+uv で作った古い .venv が残っている場合は、初回起動時に .venv-uv.bak へ退避して作り直すよ。
+
+手動で起動する場合はこうだよ（Windows 以外）。
 
 ```bash
 uv sync --extra cu132
