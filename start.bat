@@ -32,7 +32,15 @@ if not exist "%PYTHON%" (
     )
 )
 
-set "PYTHONPATH=%ROOT%core;%ROOT%app;%PYTHONPATH%"
+rem Device Guard can block the venv's own python.exe, so run the base
+rem interpreter recorded in pyvenv.cfg and use the venv's site-packages
+rem through PYTHONPATH instead.
+set "BASE_PY="
+for /f "tokens=2* delims==" %%A in ('findstr /b /c:"home" "%ROOT%.venv\pyvenv.cfg"') do set "BASE_PY=%%A"
+if defined BASE_PY if "%BASE_PY:~0,1%"==" " set "BASE_PY=%BASE_PY:~1%"
+if defined BASE_PY set "PYTHON=%BASE_PY%\python.exe"
+
+set "PYTHONPATH=%ROOT%.venv\Lib\site-packages;%ROOT%core;%ROOT%app;%PYTHONPATH%"
 set "IRODORI_DISABLE_TRITON=1"
 set "IRODORI_ATTENTION_BACKEND=sdpa"
 set "IRODORI_SDPA_CUDNN=0"
