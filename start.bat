@@ -11,16 +11,31 @@ if not exist "%ROOT%app\gradio_app.py" (
 )
 
 set "PYTHON=%ROOT%.venv\Scripts\python.exe"
+
+rem Windows application control (Device Guard / Smart App Control) can block
+rem the unsigned launcher that uv places in .venv\Scripts\python.exe. A venv
+rem created by the standard library (py -m venv) holds a plain copy of the
+rem base interpreter instead, which the policy lets through. If an old
+rem uv-created venv is found, set it aside and rebuild it the standard way.
+if exist "%ROOT%.venv\pyvenv.cfg" (
+    findstr /c:"uv =" "%ROOT%.venv\pyvenv.cfg" >nul 2>nul
+    if not errorlevel 1 (
+        echo Found a uv-created virtual environment. Moving it to .venv-uv.bak and rebuilding...
+        if exist "%ROOT%.venv-uv.bak" rmdir /s /q "%ROOT%.venv-uv.bak"
+        move "%ROOT%.venv" "%ROOT%.venv-uv.bak" >nul
+    )
+)
+
 if not exist "%PYTHON%" (
     where.exe py >nul 2>nul
     if errorlevel 1 (
-        echo Python 3.12 was not found. Install it and try again.
+        echo Python launcher was not found. Install Python 3.12 and try again.
         pause
         exit /b 1
     )
     py -3.12 -m venv "%ROOT%.venv"
     if errorlevel 1 (
-        echo Could not create the Python environment.
+        echo Could not create the Python environment. Python 3.12 is required.
         pause
         exit /b 1
     )
@@ -32,15 +47,7 @@ if not exist "%PYTHON%" (
     )
 )
 
-rem Device Guard can block the venv's own python.exe, so run the base
-rem interpreter recorded in pyvenv.cfg and use the venv's site-packages
-rem through PYTHONPATH instead.
-set "BASE_PY="
-for /f "tokens=2* delims==" %%A in ('findstr /b /c:"home" "%ROOT%.venv\pyvenv.cfg"') do set "BASE_PY=%%A"
-if defined BASE_PY if "%BASE_PY:~0,1%"==" " set "BASE_PY=%BASE_PY:~1%"
-if defined BASE_PY set "PYTHON=%BASE_PY%\python.exe"
-
-set "PYTHONPATH=%ROOT%.venv\Lib\site-packages;%ROOT%core;%ROOT%app;%PYTHONPATH%"
+set "PYTHONPATH=%ROOT%core;%ROOT%app;%PYTHONPATH%"
 set "IRODORI_DISABLE_TRITON=1"
 set "IRODORI_ATTENTION_BACKEND=sdpa"
 set "IRODORI_SDPA_CUDNN=0"
