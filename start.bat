@@ -53,6 +53,20 @@ if not exist "%PYTHON%" (
     )
 )
 
+rem A venv whose python.exe exists can still be missing packages when an
+rem earlier install stopped halfway. Check that the app imports, and finish
+rem the install instead of failing at launch with ModuleNotFoundError.
+"%PYTHON%" -c "import gradio" >nul 2>nul
+if errorlevel 1 (
+    echo Dependencies are missing or incomplete. Installing...
+    "%PYTHON%" -m pip install -r "%ROOT%requirements.txt"
+    if errorlevel 1 (
+        echo Could not install moemoe_maker dependencies.
+        pause
+        exit /b 1
+    )
+)
+
 set "PYTHONPATH=%ROOT%core;%ROOT%app;%PYTHONPATH%"
 set "IRODORI_DISABLE_TRITON=1"
 set "IRODORI_ATTENTION_BACKEND=sdpa"
