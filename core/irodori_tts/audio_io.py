@@ -10,16 +10,19 @@ import torchaudio
 
 def load_audio(path: str | Path) -> tuple[torch.Tensor, int]:
     """Read an audio file as ``(waveform (channels, samples) float32, sample rate in Hz)``."""
+    # soundfile is primary: torchaudio's backend is torchcodec, whose unsigned
+    # DLLs Windows application control blocks with a "Bad Image" dialog.
+    # soundfile reads the formats this app uses (WAV/FLAC/OGG/MP3) without it.
     try:
-        return torchaudio.load(str(path))
-    except RuntimeError:
-        # torchaudio has no usable backend for this file; soundfile reads common formats.
         import soundfile as sf
 
         data, sample_rate = sf.read(str(path), dtype="float32")
         wav = torch.from_numpy(data)
         wav = wav.unsqueeze(0) if wav.ndim == 1 else wav.T
         return wav, sample_rate
+    except Exception:
+        # A format soundfile cannot read; let torchaudio (torchcodec) try it.
+        return torchaudio.load(str(path))
 
 
 def save_wav(path: str | Path, audio: torch.Tensor, sample_rate: int) -> Path:
@@ -28,13 +31,14 @@ def save_wav(path: str | Path, audio: torch.Tensor, sample_rate: int) -> Path:
     out_path = Path(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     audio_cpu = audio.detach().to(device="cpu", dtype=torch.float32)
+    # soundfile first, for the same torchcodec reason as load_audio.
     try:
-        torchaudio.save(str(out_path), audio_cpu, sample_rate)
-    except RuntimeError:
         import soundfile as sf
 
         audio_np = audio_cpu.squeeze(0).numpy() if audio_cpu.shape[0] == 1 else audio_cpu.T.numpy()
         sf.write(str(out_path), audio_np, sample_rate)
+    except Exception:
+        torchaudio.save(str(out_path), audio_cpu, sample_rate)
     return out_path
 
 
