@@ -2,26 +2,76 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import torch
 import torchaudio
 
 
+def _read_with_soundfile(path: str | Path) -> tuple[torch.Tensor, int]:
+    import soundfile as sf
+
+    data, sample_rate = sf.read(str(path), dtype="float32")
+    wav = torch.from_numpy(data)
+    wav = wav.unsqueeze(0) if wav.ndim == 1 else wav.T
+    return wav, sample_rate
+
+
+def _find_ffmpeg() -> str | None:
+    """Locate an ffmpeg executable: the system PATH first, then imageio-ffmpeg's bundle."""
+    exe = shutil.which("ffmpeg")
+    if exe is not None:
+        return exe
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def _load_via_ffmpeg(path: str | Path) -> tuple[torch.Tensor, int]:
+    """Decode a file soundfile cannot read (e.g. M4A/AAC) by converting it with ffmpeg."""
+    ffmpeg = _find_ffmpeg()
+    if ffmpeg is None:
+        raise FileNotFoundError(
+            "ffmpeg was not found, so this audio format cannot be decoded. "
+            "Install ffmpeg or the imageio-ffmpeg package."
+        )
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp_path = Path(tmp.name)
+    try:
+        subprocess.run(
+            [ffmpeg, "-y", "-v", "error", "-i", str(path), str(tmp_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return _read_with_soundfile(tmp_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def load_audio(path: str | Path) -> tuple[torch.Tensor, int]:
     """Read an audio file as ``(waveform (channels, samples) float32, sample rate in Hz)``."""
     # soundfile is primary: torchaudio's backend is torchcodec, whose unsigned
     # DLLs Windows application control blocks with a "Bad Image" dialog.
-    # soundfile reads the formats this app uses (WAV/FLAC/OGG/MP3) without it.
+    # soundfile reads WAV/FLAC/OGG/MP3 without it, but not M4A/AAC.
     try:
-        import soundfile as sf
-
-        data, sample_rate = sf.read(str(path), dtype="float32")
-        wav = torch.from_numpy(data)
-        wav = wav.unsqueeze(0) if wav.ndim == 1 else wav.T
-        return wav, sample_rate
+        return _read_with_soundfile(path)
     except Exception:
-        # A format soundfile cannot read; let torchaudio (torchcodec) try it.
+        pass
+    # Formats soundfile cannot read (M4A/AAC) go through ffmpeg, which decodes
+    # them without loading torchcodec either.
+    try:
+        return _load_via_ffmpeg(path)
+    except Exception:
+        # A format neither path could read; let torchaudio (torchcodec) try it.
         return torchaudio.load(str(path))
 
 
